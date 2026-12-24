@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NOËL SENTINEL · Owner-Only Real-Time Telemetry, IP Radar & Supabase Cloud
+   NOËL SENTINEL · Stealth Owner-Only Telemetry, Real IP/Geo Radar & Payouts
    ========================================================================== */
 
 (function (global) {
@@ -35,10 +35,7 @@
     }
 
     stopClock() {
-      if (this.clockTimer) {
-        clearInterval(this.clockTimer);
-        this.clockTimer = null;
-      }
+      if (this.clockTimer) { clearInterval(this.clockTimer); this.clockTimer = null; }
     }
 
     render() {
@@ -46,62 +43,50 @@
       const stats = store.getAnalytics();
       this.startClock();
 
-      // Update Cloud Sync status badge
       const cloudBadge = this.root.querySelector('#sentinelCloudBadge');
       if (cloudBadge) {
-        cloudBadge.textContent = stats.cloudConnected ? 'SUPABASE CLOUD' : 'LOCAL + IP GUARD';
+        cloudBadge.textContent = stats.cloudConnected ? 'SUPABASE CLOUD' : 'SENTINEL LIVE';
         cloudBadge.classList.toggle('is-cloud', stats.cloudConnected);
-      }
-
-      const alertBar = this.root.querySelector('#sentinelAlertBanner');
-      if (alertBar) {
-        if (stats.lowStockAlerts.length > 0) {
-          const names = stats.lowStockAlerts.map((p) => `${p.name}(余${p.stock})`).join('、');
-          alertBar.innerHTML = `<span class="alert-pulse"></span> <strong>库存预警：</strong>${escapeHtml(names)}`;
-          alertBar.hidden = false;
-        } else {
-          alertBar.hidden = true;
-        }
       }
 
       const kpiEl = this.root.querySelector('#adminKpiGrid');
       if (kpiEl) {
         kpiEl.innerHTML = `
           <div class="sentinel-kpi">
-            <span class="kpi-kicker">REGISTERED GUESTS</span>
-            <span class="kpi-label">累计入场贵宾</span>
-            <strong class="kpi-value">${stats.totalUsers}</strong>
-            <span class="kpi-sub">独立通行账号</span>
+            <span class="kpi-kicker">GUESTS</span>
+            <span class="kpi-label">入场宾客 / 已抽</span>
+            <strong class="kpi-value">${stats.totalUsers} <small>/ ${stats.drawnUsers}</small></strong>
+            <span class="kpi-sub">参与率 ${stats.participationRate}% · 独立 IP ${stats.uniqueIpsCount}</span>
           </div>
           <div class="sentinel-kpi kpi-gold">
-            <span class="kpi-kicker">COMPLETED DRAWS</span>
-            <span class="kpi-label">已完成祈愿</span>
-            <strong class="kpi-value">${stats.drawnUsers}</strong>
-            <span class="kpi-sub">转化率 ${stats.participationRate}% · 独立IP ${stats.uniqueIpsCount}</span>
+            <span class="kpi-kicker">RED PACKET PAYOUT</span>
+            <span class="kpi-label">待发红包总额</span>
+            <strong class="kpi-value">¥${stats.totalPayoutRmb.toFixed(2)}</strong>
+            <span class="kpi-sub">SSR×${stats.tierCounts.SSR} · SR×${stats.tierCounts.SR} · R×${stats.tierCounts.R}</span>
+          </div>
+          <div class="sentinel-kpi kpi-prism">
+            <span class="kpi-kicker">MYSTERY GIFT</span>
+            <span class="kpi-label">唯一神秘大奖</span>
+            <strong class="kpi-value">${stats.mysteryWinner ? '已出' : '待出'}</strong>
+            <span class="kpi-sub">${stats.mysteryWinner ? '欧皇：' + escapeHtml(stats.mysteryWinner) : '奖池尚余 1 份'}</span>
           </div>
           <div class="sentinel-kpi kpi-crimson">
-            <span class="kpi-kicker">RARE DROPS</span>
-            <span class="kpi-label">SSR / SR 大奖中出</span>
-            <strong class="kpi-value">${stats.highTierHits}</strong>
-            <span class="kpi-sub">SSR ${stats.tierCounts.SSR} · SR ${stats.tierCounts.SR}</span>
-          </div>
-          <div class="sentinel-kpi">
-            <span class="kpi-kicker">VAULT INVENTORY</span>
-            <span class="kpi-label">有限珍品总余量</span>
-            <strong class="kpi-value">${stats.finiteRemaining}</strong>
-            <span class="kpi-sub">${store.db.consumeStock ? '库存实时扣减保护' : '不限量派发模式'}</span>
+            <span class="kpi-kicker">EMPEROR VS LOG</span>
+            <span class="kpi-label">欧皇 / 非酋(滚木)</span>
+            <strong class="kpi-value">${stats.emperorHits} <small>/ ${stats.feiqiuHits}</small></strong>
+            <span class="kpi-sub">SSR+神秘 为欧皇 · N 为非酋</span>
           </div>
           <div class="sentinel-kpi kpi-shield">
-            <span class="kpi-kicker">IP ANTI-CHEAT</span>
-            <span class="kpi-label">防刷与同IP拦截</span>
-            <strong class="kpi-value">${stats.blockedAttempts}</strong>
-            <span class="kpi-sub">其中同IP小号拦截 ${stats.ipBlockedAttempts} 次</span>
+            <span class="kpi-kicker">SILENT IP GUARD</span>
+            <span class="kpi-label">静默同 IP 拦截</span>
+            <strong class="kpi-value">${stats.ipBlockedAttempts}</strong>
+            <span class="kpi-sub">总防重拦截 ${stats.blockedAttempts} 次（对宾客隐身）</span>
           </div>
           <div class="sentinel-kpi">
-            <span class="kpi-kicker">HEIRLOOM CARDS</span>
-            <span class="kpi-label">鎏金贺卡下载</span>
+            <span class="kpi-kicker">WALLET CARDS</span>
+            <span class="kpi-label">卡券海报下载</span>
             <strong class="kpi-value">${stats.cardDownloads}</strong>
-            <span class="kpi-sub">${store.db.ipLockEnabled ? '同IP限抽1次 · 开启' : '同IP限抽 · 已暂停'}</span>
+            <span class="kpi-sub">${store.db.ipLockEnabled ? '静默 IP 锁：开启' : '静默 IP 锁：关闭'}</span>
           </div>
         `;
       }
@@ -111,19 +96,13 @@
       this.renderEventStream(stats);
       this.renderPrizeDistribution(stats);
       this.renderUsersTable(stats);
-      if (this.activeTab === 'prizes') {
-        this.renderPrizeConfig();
-      }
+      if (this.activeTab === 'prizes') this.renderPrizeConfig();
     }
 
     setTab(tabName) {
       this.activeTab = tabName;
-      this.root.querySelectorAll('.admin-tab-btn').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.adminTab === tabName);
-      });
-      this.root.querySelectorAll('.admin-tab-pane').forEach((pane) => {
-        pane.hidden = pane.dataset.adminPane !== tabName;
-      });
+      this.root.querySelectorAll('.admin-tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.adminTab === tabName));
+      this.root.querySelectorAll('.admin-tab-pane').forEach((p) => { p.hidden = p.dataset.adminPane !== tabName; });
       if (tabName === 'prizes') {
         this.draftPrizes = Noel.deepClone(Noel.store.db.prizes);
         this.renderPrizeConfig();
@@ -137,8 +116,7 @@
       if (!wrap) return;
       const buckets = stats.hourlyBuckets;
       const W = 520, H = 190, padX = 28, padTop = 22, padBottom = 30;
-      const plotW = W - padX * 2;
-      const plotH = H - padTop - padBottom;
+      const plotW = W - padX * 2, plotH = H - padTop - padBottom;
       const maxVal = Math.max(2, ...buckets.map((b) => b.count));
 
       const pts = buckets.map((b, i) => ({
@@ -156,16 +134,11 @@
       }
       const areaD = `${lineD} L ${pts[pts.length - 1].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`;
 
-      const gridLines = [0, 0.5, 1].map((f) => {
-        const y = (padTop + plotH * (1 - f)).toFixed(1);
-        return `<line x1="${padX}" y1="${y}" x2="${W - padX}" y2="${y}" stroke="rgba(244,214,140,0.1)" stroke-dasharray="3 4"/>`;
-      }).join('');
-
       const dots = pts.map((p) => `
         <g>
-          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="#fff5d4" stroke="#d8a74e" stroke-width="2"/>
-          ${p.count > 0 ? `<text x="${p.x.toFixed(1)}" y="${(p.y - 10).toFixed(1)}" text-anchor="middle" fill="#f7d179" font-size="11" font-weight="700">${p.count}</text>` : ''}
-          <text x="${p.x.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="rgba(250,243,228,0.52)" font-size="10.5">${p.label.slice(0, 2)}h</text>
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="#fff5d4" stroke="#d8b377" stroke-width="2"/>
+          ${p.count > 0 ? `<text x="${p.x.toFixed(1)}" y="${(p.y - 10).toFixed(1)}" text-anchor="middle" fill="#f3dfc1" font-size="11" font-weight="600">${p.count}</text>` : ''}
+          <text x="${p.x.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="rgba(251,246,238,0.5)" font-size="10.5">${p.label.slice(0, 2)}h</text>
         </g>
       `).join('');
 
@@ -173,13 +146,12 @@
         <svg viewBox="0 0 ${W} ${H}" class="spline-svg">
           <defs>
             <linearGradient id="splineAreaGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#f7d179" stop-opacity="0.38"/>
-              <stop offset="100%" stop-color="#f7d179" stop-opacity="0.01"/>
+              <stop offset="0%" stop-color="#e5c185" stop-opacity="0.34"/>
+              <stop offset="100%" stop-color="#e5c185" stop-opacity="0.01"/>
             </linearGradient>
           </defs>
-          ${gridLines}
           <path d="${areaD}" fill="url(#splineAreaGrad)"/>
-          <path d="${lineD}" fill="none" stroke="#f7d179" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="${lineD}" fill="none" stroke="#e5c185" stroke-width="2.2" stroke-linecap="round"/>
           ${dots}
         </svg>
       `;
@@ -190,10 +162,11 @@
       if (!wrap) return;
       const total = stats.totalDraws;
       const tiers = [
-        { code: 'SSR', name: 'SSR 圣夜奇迹', color: '#f7d179', count: stats.tierCounts.SSR },
-        { code: 'SR', name: 'SR 鎏金臻礼', color: '#f2788b', count: stats.tierCounts.SR },
-        { code: 'R', name: 'R 暖冬珍藏', color: '#6edbb8', count: stats.tierCounts.R },
-        { code: 'N', name: 'N 平安礼遇', color: '#98c7ea', count: stats.tierCounts.N }
+        { name: '神秘大奖 (欧皇)', color: '#ff9de8', count: stats.tierCounts.MYSTERY },
+        { name: 'SSR ¥30 (欧皇)', color: '#f7d179', count: stats.tierCounts.SSR },
+        { name: 'SR ¥0.91 红包', color: '#f2788b', count: stats.tierCounts.SR },
+        { name: 'R ¥0.08 红包', color: '#6edbb8', count: stats.tierCounts.R },
+        { name: 'N 滚木 (非酋)', color: '#98c7ea', count: stats.tierCounts.N }
       ];
 
       const radius = 62, circ = 2 * Math.PI * radius;
@@ -201,11 +174,11 @@
       const segments = total > 0
         ? tiers.map((t) => {
             const len = (t.count / total) * circ;
-            const seg = `<circle cx="84" cy="84" r="${radius}" fill="none" stroke="${t.color}" stroke-width="16" stroke-dasharray="${len.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 84 84)"/>`;
+            const seg = `<circle cx="84" cy="84" r="${radius}" fill="none" stroke="${t.color}" stroke-width="15" stroke-dasharray="${len.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 84 84)"/>`;
             offset += len;
             return seg;
           }).join('')
-        : `<circle cx="84" cy="84" r="${radius}" fill="none" stroke="rgba(244,214,140,0.14)" stroke-width="16"/>`;
+        : `<circle cx="84" cy="84" r="${radius}" fill="none" stroke="rgba(229,193,133,0.14)" stroke-width="15"/>`;
 
       const legendHtml = tiers.map((t) => {
         const pct = total > 0 ? ((t.count / total) * 100).toFixed(1) : '0.0';
@@ -222,10 +195,10 @@
       wrap.innerHTML = `
         <div class="donut-layout">
           <svg viewBox="0 0 168 168" class="donut-svg">
-            <circle cx="84" cy="84" r="${radius}" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="16"/>
+            <circle cx="84" cy="84" r="${radius}" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="15"/>
             ${segments}
-            <text x="84" y="79" text-anchor="middle" fill="#fff5d8" font-size="25" font-weight="700" font-family="Georgia, serif">${total}</text>
-            <text x="84" y="99" text-anchor="middle" fill="rgba(250,243,228,0.5)" font-size="10.5">累计中出</text>
+            <text x="84" y="79" text-anchor="middle" fill="#fbf6ee" font-size="24" font-weight="600" font-family="Georgia, serif">${total}</text>
+            <text x="84" y="99" text-anchor="middle" fill="rgba(251,246,238,0.5)" font-size="10.5">总计开出</text>
           </svg>
           <div class="donut-legend">${legendHtml}</div>
         </div>
@@ -236,21 +209,19 @@
       const wrap = this.root.querySelector('#sentinelEventFeed');
       if (!wrap) return;
       if (stats.events.length === 0) {
-        wrap.innerHTML = `<div class="feed-empty">监控流与 IP 防刷雷达已就绪 · 等待贵宾入场或祈愿事件上报…</div>`;
+        wrap.innerHTML = `<div class="feed-empty">后台 IP 与地理位置监控流已就绪，等待宾客入场…</div>`;
         return;
       }
-
       const tagMap = {
         login: { cls: 'ev-login', text: '入场' },
-        draw: { cls: 'ev-draw', text: '祈愿' },
-        rare: { cls: 'ev-rare', text: '出金' },
+        draw: { cls: 'ev-draw', text: '开奖' },
+        rare: { cls: 'ev-rare', text: '欧皇' },
         blocked: { cls: 'ev-blocked', text: '拦截' },
         ip_block: { cls: 'ev-blocked', text: 'IP锁' },
-        download: { cls: 'ev-dl', text: '贺卡' },
+        download: { cls: 'ev-dl', text: '卡券' },
         admin: { cls: 'ev-admin', text: '主理' }
       };
-
-      wrap.innerHTML = stats.events.slice(0, 32).map((ev) => {
+      wrap.innerHTML = stats.events.slice(0, 36).map((ev) => {
         const tag = tagMap[ev.type] || tagMap.login;
         return `
           <div class="feed-item">
@@ -269,13 +240,12 @@
         const tier = Noel.TIERS[p.tier] || Noel.TIERS.N;
         const stockText = p.stock < 0 ? '不限量' : `余 ${p.stock} / ${p.maxStock}`;
         return `
-          <div class="dist-row${p.lowStock ? ' dist-low-stock' : ''}">
-            <img class="dist-thumb" src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" />
+          <div class="dist-row">
+            <img class="dist-thumb" src="${escapeHtml(p.image)}" alt="" />
             <div class="dist-info">
               <div class="dist-top">
                 <span class="tier-badge ${tier.badgeClass}">${tier.short}</span>
                 <strong class="dist-name">${escapeHtml(p.name)}</strong>
-                ${p.lowStock ? '<span class="low-stock-tag">库存紧缺</span>' : ''}
                 <span class="dist-stock">${stockText}</span>
               </div>
               <div class="dist-bar-track">
@@ -303,21 +273,21 @@
       const filtered = stats.usersList.filter((u) => {
         const draw = u.drawId ? drawMap[u.drawId] : null;
         if (this.userFilter === 'drawn' && !u.hasDrawn) return false;
-        if (this.userFilter === 'pending' && u.hasDrawn) return false;
-        if (this.userFilter === 'rare' && (!draw || (draw.tier !== 'SSR' && draw.tier !== 'SR'))) return false;
+        if (this.userFilter === 'emperor' && (!draw || (draw.tier !== 'MYSTERY' && draw.tier !== 'SSR'))) return false;
+        if (this.userFilter === 'feiqiu' && (!draw || draw.tier !== 'N')) return false;
         if (this.userFilter === 'blocked' && !(u.blockedHits > 0)) return false;
 
         if (q) {
-          const hay = `${u.displayName} ${u.rawAccount || u.account} ${u.ip || ''} ${u.ipLocation || ''} ${draw ? draw.prizeName : ''} ${draw ? draw.serial : ''}`.toLowerCase();
+          const hay = `${u.displayName} ${u.ip || ''} ${u.ipLocation || ''} ${draw ? draw.prizeName : ''} ${draw ? draw.serial : ''}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       });
 
-      if (countLabel) countLabel.textContent = `共 ${filtered.length} 位贵宾`;
+      if (countLabel) countLabel.textContent = `共 ${filtered.length} 位宾客`;
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="table-empty">暂无匹配的贵宾监控记录。可点击右上角「注入演示数据」即时预览全套 IP 防刷与图表效果。</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="table-empty">暂无符合条件的宾客记录（可点击右上角「注入演示数据」预览完整 IP 与报表效果）</td></tr>`;
         return;
       }
 
@@ -329,17 +299,17 @@
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td>
-            <div class="user-cell-name">${escapeHtml(u.displayName)} ${u.blockedHits > 0 ? `<span class="blk-mini-pill">拦截×${u.blockedHits}</span>` : ''}</div>
-            <div class="user-cell-id">${escapeHtml(u.rawAccount || u.account)}</div>
+            <div class="user-cell-name">${escapeHtml(u.displayName)} ${u.blockedHits > 0 ? `<span class="blk-mini-pill">静默拦截×${u.blockedHits}</span>` : ''}</div>
+            <div class="user-cell-id">${draw ? escapeHtml(draw.serial) : '待参与'}</div>
           </td>
           <td>
             <div class="mono-cell">${escapeHtml(u.ip || u.ipMasked || '未知')}</div>
-            <div class="user-cell-id">${escapeHtml(u.ipLocation || '网络节点已记录')}</div>
+            <div class="user-cell-id">${escapeHtml(u.ipLocation || '位置解析中')}</div>
           </td>
           <td>
             ${u.hasDrawn
-              ? '<span class="status-chip status-done">已抽奖 (1/1)</span>'
-              : '<span class="status-chip status-wait">待抽奖 (0/1)</span>'}
+              ? '<span class="status-chip status-done">已抽奖</span>'
+              : '<span class="status-chip status-wait">未抽奖</span>'}
           </td>
           <td>
             ${draw
@@ -350,15 +320,17 @@
                     <strong>${escapeHtml(draw.prizeName)}</strong>
                   </div>
                 </div>`
-              : '<span class="muted-dash">尚未启封</span>'}
+              : '<span class="muted-dash">—</span>'}
           </td>
-          <td class="mono-cell">${draw ? escapeHtml(draw.serial) : '—'}</td>
+          <td>
+            ${tier && tier.rankTag ? `<span class="rank-pill ${tier.rankClass}">${tier.rankTag}</span>` : '<span class="muted-dash">—</span>'}
+          </td>
           <td class="mono-cell">${escapeHtml(draw ? draw.timeStr : u.firstLoginStr)}</td>
           <td>
             <div class="table-actions">
-              ${draw ? `<button type="button" class="mini-ghost-btn" data-act="card">贺卡</button>` : ''}
-              ${ipLocked ? `<button type="button" class="mini-ghost-btn" data-act="unblock-ip" title="允许该IP下其他新号抽奖">解封IP</button>` : ''}
-              ${u.hasDrawn ? `<button type="button" class="mini-ghost-btn" data-act="reset">重赋机会</button>` : ''}
+              ${draw ? `<button type="button" class="mini-ghost-btn" data-act="card">卡券</button>` : ''}
+              ${ipLocked ? `<button type="button" class="mini-ghost-btn" data-act="unblock-ip">解封IP</button>` : ''}
+              ${u.hasDrawn ? `<button type="button" class="mini-ghost-btn" data-act="reset">重赋</button>` : ''}
               <button type="button" class="mini-danger-inline" data-act="delete">移除</button>
             </div>
           </td>
@@ -366,19 +338,19 @@
 
         tr.querySelector('[data-act="card"]')?.addEventListener('click', () => {
           Noel.exportWinnerCardPng(draw);
-          if (this.hooks.toast) this.hooks.toast(`已为「${u.displayName}」重印鎏金贺卡`);
+          if (this.hooks.toast) this.hooks.toast(`已为「${u.displayName}」生成领奖凭证`);
         });
         tr.querySelector('[data-act="unblock-ip"]')?.addEventListener('click', () => {
           Noel.store.unblockIpForUser(u.account);
-          if (this.hooks.toast) this.hooks.toast(`已解封 IP ${u.ipMasked || ''}，该网络现可允许新账号参与`);
+          if (this.hooks.toast) this.hooks.toast(`已释放 IP ${u.ip || ''} 的限制`);
         });
         tr.querySelector('[data-act="reset"]')?.addEventListener('click', () => {
           Noel.store.resetUserChance(u.account);
-          if (this.hooks.toast) this.hooks.toast(`已为「${u.displayName}」重赋 1 次抽奖机会并释放 IP 绑定`);
+          if (this.hooks.toast) this.hooks.toast(`已为「${u.displayName}」重赋资格`);
         });
         tr.querySelector('[data-act="delete"]')?.addEventListener('click', () => {
           Noel.store.deleteUser(u.account);
-          if (this.hooks.toast) this.hooks.toast(`已移除贵宾「${u.displayName}」档案`);
+          if (this.hooks.toast) this.hooks.toast(`已移除「${u.displayName}」档案`);
         });
         tbody.appendChild(tr);
       });
@@ -405,12 +377,13 @@
           <img class="admin-prize-thumb" src="${escapeHtml(p.image)}" alt="" />
           <div class="admin-prize-fields">
             <div class="admin-prize-top">
-              <input class="lux-input-sm" data-field="name" value="${escapeHtml(p.name)}" maxlength="28" />
+              <input class="lux-input-sm" data-field="name" value="${escapeHtml(p.name)}" maxlength="30" />
               <select class="lux-select-sm" data-field="tier">
-                <option value="SSR" ${p.tier === 'SSR' ? 'selected' : ''}>SSR 奇迹</option>
-                <option value="SR" ${p.tier === 'SR' ? 'selected' : ''}>SR 臻礼</option>
-                <option value="R" ${p.tier === 'R' ? 'selected' : ''}>R 珍藏</option>
-                <option value="N" ${p.tier === 'N' ? 'selected' : ''}>N 礼遇</option>
+                <option value="MYSTERY" ${p.tier === 'MYSTERY' ? 'selected' : ''}>MYSTERY 神秘</option>
+                <option value="SSR" ${p.tier === 'SSR' ? 'selected' : ''}>SSR 欧皇</option>
+                <option value="SR" ${p.tier === 'SR' ? 'selected' : ''}>SR 红包</option>
+                <option value="R" ${p.tier === 'R' ? 'selected' : ''}>R 红包</option>
+                <option value="N" ${p.tier === 'N' ? 'selected' : ''}>N 非酋</option>
               </select>
               <label class="inline-num-field">
                 <span>权重</span>
@@ -421,10 +394,9 @@
                 <input class="lux-input-sm num-in" type="number" min="-1" max="9999" data-field="stock" value="${p.stock}" />
               </label>
             </div>
-            <input class="lux-input-sm desc-in" data-field="desc" value="${escapeHtml(p.desc || '')}" maxlength="60" />
+            <input class="lux-input-sm desc-in" data-field="desc" value="${escapeHtml(p.desc || '')}" maxlength="64" />
           </div>
         `;
-
         row.querySelectorAll('[data-field]').forEach((inp) => {
           inp.addEventListener('input', () => {
             const f = inp.dataset.field;
@@ -438,49 +410,34 @@
             }
           });
         });
-
         listEl.appendChild(row);
       });
     }
 
     bindEvents() {
-      this.root.querySelectorAll('.admin-tab-btn').forEach((btn) => {
-        btn.addEventListener('click', () => this.setTab(btn.dataset.adminTab));
-      });
-
-      this.root.querySelectorAll('.filter-pill').forEach((pill) => {
-        pill.addEventListener('click', () => {
-          this.userFilter = pill.dataset.filter;
-          this.root.querySelectorAll('.filter-pill').forEach((p) => p.classList.toggle('active', p === pill));
+      this.root.querySelectorAll('.admin-tab-btn').forEach((b) => b.addEventListener('click', () => this.setTab(b.dataset.adminTab)));
+      this.root.querySelectorAll('.filter-pill').forEach((p) => {
+        p.addEventListener('click', () => {
+          this.userFilter = p.dataset.filter;
+          this.root.querySelectorAll('.filter-pill').forEach((x) => x.classList.toggle('active', x === p));
           this.render();
         });
       });
-
-      this.root.querySelector('#adminUserSearch')?.addEventListener('input', (e) => {
-        this.searchQuery = e.target.value;
-        this.render();
-      });
-
+      this.root.querySelector('#adminUserSearch')?.addEventListener('input', (e) => { this.searchQuery = e.target.value; this.render(); });
       this.root.querySelector('#btnSeedDemoData')?.addEventListener('click', () => {
-        const added = Noel.store.seedDemoAnalyticsData();
-        if (this.hooks.toast) this.hooks.toast(added > 0 ? `已注入 ${added} 位贵宾监控与 IP 防刷演示数据` : '演示数据集已加载');
+        const n = Noel.store.seedDemoAnalyticsData();
+        if (this.hooks.toast) this.hooks.toast(n > 0 ? `已注入 ${n} 条含 IP/位置的实时榜单与监控演示数据` : '演示数据已存在');
       });
-
       this.root.querySelector('#btnAdminExportCsv')?.addEventListener('click', () => this.exportCsv());
-
       this.root.querySelector('#btnAdminExportJson')?.addEventListener('click', () => {
         const blob = new Blob([Noel.store.exportBackupJson()], { type: 'application/json;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
         a.download = `NoelSentinel_监控备份_${new Date().toISOString().slice(0, 10)}.json`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-        if (this.hooks.toast) this.hooks.toast('已导出监控中心 JSON 备份');
+        document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        if (this.hooks.toast) this.hooks.toast('已导出监控 JSON 备份');
       });
-
       const fileImport = this.root.querySelector('#adminImportJsonInput');
       this.root.querySelector('#btnAdminImportJson')?.addEventListener('click', () => fileImport?.click());
       fileImport?.addEventListener('change', (e) => {
@@ -490,7 +447,7 @@
         reader.onload = () => {
           try {
             Noel.store.importBackupJson(String(reader.result || ''));
-            if (this.hooks.toast) this.hooks.toast('已成功恢复历史 JSON 监控数据');
+            if (this.hooks.toast) this.hooks.toast('已导入 JSON 监控备份');
           } catch (err) {
             if (this.hooks.toast) this.hooks.toast(err.message || '导入失败');
           }
@@ -498,56 +455,43 @@
         };
         reader.readAsText(file);
       });
-
       this.root.querySelector('#btnAdminClearRecords')?.addEventListener('click', () => {
         Noel.store.clearAllRecords();
-        if (this.hooks.toast) this.hooks.toast('已清空全部监控档案、IP 锁定并补满库存');
+        if (this.hooks.toast) this.hooks.toast('已清空全部监控档案与 IP 绑定');
       });
-
       this.root.querySelector('#btnAdminRestoreStock')?.addEventListener('click', () => {
         Noel.store.restoreAllStock();
         this.draftPrizes = Noel.deepClone(Noel.store.db.prizes);
         this.renderPrizeConfig();
-        if (this.hooks.toast) this.hooks.toast('已补满全部有限奖品库存');
+        if (this.hooks.toast) this.hooks.toast('已补满全部限量奖品库存');
       });
-
       this.root.querySelector('#btnRotateOwnerKey')?.addEventListener('click', async () => {
         const inp = this.root.querySelector('#newOwnerKeyInput');
         if (!inp) return;
         const res = await Noel.store.rotateOwnerKey(inp.value);
         if (!res.ok) { if (this.hooks.toast) this.hooks.toast(res.error); return; }
         inp.value = '';
-        if (this.hooks.toast) this.hooks.toast('主理人专属密钥已通过 SHA-256 加密更新');
+        if (this.hooks.toast) this.hooks.toast('主理人密钥已通过 SHA-256 加密更新');
       });
-
       this.root.querySelector('#btnSaveSupabase')?.addEventListener('click', async () => {
         const url = this.root.querySelector('#supabaseUrlInput')?.value || '';
         const key = this.root.querySelector('#supabaseKeyInput')?.value || '';
         if (url && key) {
           const check = await Noel.store.testSupabaseConnection(url, key);
-          if (!check.ok) {
-            if (this.hooks.toast) this.hooks.toast(check.error);
-            return;
-          }
+          if (!check.ok) { if (this.hooks.toast) this.hooks.toast(check.error); return; }
         }
         await Noel.store.saveSupabaseConfig(url, key);
         if (url && key) {
           const synced = await Noel.store.pullSupabaseSnapshotToLocal();
-          if (this.hooks.toast) {
-            this.hooks.toast(synced.ok ? `Supabase 云端已连通！同步 ${synced.count} 条记录` : 'Supabase 已保存配置');
-          }
+          if (this.hooks.toast) this.hooks.toast(synced.ok ? `Supabase 云端已连通！同步 ${synced.count} 条记录` : 'Supabase 配置已保存');
         } else if (this.hooks.toast) {
-          this.hooks.toast('已切换回本地 + IP 核验模式');
+          this.hooks.toast('已切换回本地模式');
         }
       });
-
       this.root.querySelector('#btnSyncSupabaseNow')?.addEventListener('click', async () => {
         const res = await Noel.store.pullSupabaseSnapshotToLocal();
-        if (this.hooks.toast) {
-          this.hooks.toast(res.ok ? `已从 Supabase 同步最新 ${res.count} 条全网记录` : res.error);
-        }
+        if (this.hooks.toast) this.hooks.toast(res.ok ? `已同步 ${res.count} 条云端记录` : res.error);
       });
-
       this.root.querySelector('#btnAdminSaveConfig')?.addEventListener('click', () => {
         const chkStock = this.root.querySelector('#adminToggleConsumeStock');
         const chkIp = this.root.querySelector('#adminToggleIpLock');
@@ -556,48 +500,40 @@
           consumeStock: chkStock ? chkStock.checked : true,
           ipLockEnabled: chkIp ? chkIp.checked : true
         });
-        if (this.hooks.toast) this.hooks.toast('奖池权重、库存与 IP 防刷策略已实时生效');
+        if (this.hooks.toast) this.hooks.toast('奖池与静默防重策略已生效');
       });
     }
 
     exportCsv() {
       const stats = Noel.store.getAnalytics();
-      if (stats.usersList.length === 0) {
-        if (this.hooks.toast) this.hooks.toast('暂无贵宾监控数据可导出');
-        return;
-      }
+      if (stats.usersList.length === 0) { if (this.hooks.toast) this.hooks.toast('暂无数据可导出'); return; }
       const drawMap = {};
       stats.draws.forEach((d) => { drawMap[d.id] = d; });
-      const header = ['贵宾姓名', '通行账号', 'IP地址', '归属地', '抽奖状态', '拦截次数', '中奖编号', '稀有度', '所获礼遇', '抽奖/入场时间', '好运签'];
+      const header = ['宾客姓名', '真实IP', '大概位置', '状态', '中奖编号', '稀有度', '欧皇/非酋', '奖品名称', '红包金额(RMB)', '时间'];
       const rows = stats.usersList.map((u) => {
         const d = u.drawId ? drawMap[u.drawId] : null;
+        const tier = d ? (Noel.TIERS[d.tier] || {}) : {};
         return [
           u.displayName,
-          u.rawAccount || u.account,
           u.ip || u.ipMasked || '',
           u.ipLocation || '',
-          u.hasDrawn ? '已抽奖' : '待抽奖',
-          u.blockedHits || 0,
+          u.hasDrawn ? '已抽奖' : '未抽奖',
           d ? d.serial : '',
           d ? d.tier : '',
+          tier.rankTag || '',
           d ? d.prizeName : '',
-          d ? d.timeStr : u.firstLoginStr,
-          d ? d.fortune : ''
+          d ? (d.amount || 0) : 0,
+          d ? d.timeStr : u.firstLoginStr
         ];
       });
-      const csv = '\uFEFF' + [header, ...rows]
-        .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
-        .join('\r\n');
+      const csv = '\uFEFF' + [header, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `NoelSentinel_IP防刷监控报表_${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      if (this.hooks.toast) this.hooks.toast('已导出含 IP 记录的 CSV 监控报表');
+      a.download = `NoelSentinel_圣夜中奖与IP台账_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      if (this.hooks.toast) this.hooks.toast('已导出含 IP、位置与红包金额的 CSV 报表');
     }
   }
 

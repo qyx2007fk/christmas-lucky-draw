@@ -1,12 +1,13 @@
 /* ==========================================================================
-   MAISON NOËL · Real Public IP Detector & Hardware Device Fingerprint Guard
-   Multi-endpoint IP detection + masked privacy display + anti-multi-account hash
+   MAISON NOËL · Silent Background Public IP, Approximate Geo & Device Guard
+   Strictly for owner-only telemetry & silent anti-multi-account protection.
+   Never surfaces IP details or warnings in guest-facing UI.
    ========================================================================== */
 
 (function (global) {
   const Noel = (global.Noel = global.Noel || {});
 
-  const IP_CACHE_KEY = 'maison_noel_client_net_v1';
+  const IP_CACHE_KEY = 'maison_noel_net_meta_v2';
 
   async function sha256Hex(str) {
     const text = String(str || '');
@@ -23,7 +24,7 @@
   }
 
   function maskIp(ip) {
-    if (!ip || ip === 'unknown') return '本地网络';
+    if (!ip || ip === 'unknown') return '未知';
     if (ip.includes('.')) {
       const parts = ip.split('.');
       if (parts.length === 4) return `${parts[0]}.${parts[1]}.*.*`;
@@ -35,6 +36,15 @@
     return ip.slice(0, 6) + '***';
   }
 
+  function formatLocation(country, region, city) {
+    const parts = [];
+    [country, region, city].forEach((p) => {
+      const s = String(p || '').trim();
+      if (s && !parts.includes(s)) parts.push(s);
+    });
+    return parts.join(' · ');
+  }
+
   async function computeDeviceFingerprint() {
     const signals = [
       navigator.userAgent || '',
@@ -44,30 +54,16 @@
       `${screen.width}x${screen.height}x${screen.colorDepth}`,
       Intl.DateTimeFormat().resolvedOptions().timeZone || ''
     ];
-
     try {
       const c = document.createElement('canvas');
-      c.width = 220;
-      c.height = 40;
+      c.width = 200;
+      c.height = 36;
       const ctx = c.getContext('2d');
-      ctx.textBaseline = 'top';
       ctx.font = '14px Georgia, serif';
-      ctx.fillStyle = '#f4d68c';
-      ctx.fillText('MAISON_NOEL_2026_✦', 4, 8);
+      ctx.fillStyle = '#e5c185';
+      ctx.fillText('NOEL_2026_FP', 4, 22);
       signals.push(c.toDataURL().slice(-64));
     } catch (e) {}
-
-    try {
-      const glCanvas = document.createElement('canvas');
-      const gl = glCanvas.getContext('webgl') || glCanvas.getContext('experimental-webgl');
-      if (gl) {
-        const dbg = gl.getExtension('WEBGL_debug_renderer_info');
-        if (dbg) {
-          signals.push(String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || ''));
-        }
-      }
-    } catch (e) {}
-
     const fullHash = await sha256Hex('NOEL_DEV::' + signals.join('|'));
     return fullHash.slice(0, 20);
   }
@@ -88,7 +84,7 @@
     constructor() {
       this.info = {
         ip: 'unknown',
-        ipMasked: '检测中…',
+        ipMasked: '未知',
         ipHash: '',
         location: '',
         deviceId: '',
@@ -101,7 +97,6 @@
       const deviceId = await computeDeviceFingerprint();
       this.info.deviceId = deviceId;
 
-      // Try cached IP from sessionStorage first for fast UI, while refreshing fresh public IP
       try {
         const cached = JSON.parse(sessionStorage.getItem(IP_CACHE_KEY) || 'null');
         if (cached && cached.ip && Date.now() - cached.ts < 300000) {
@@ -114,21 +109,26 @@
         }
       } catch (e) {}
 
-      // Multi-provider resilient public IP detection
+      // Prioritize geo-enabled CORS endpoints so owner console always sees IP + approximate location
       const providers = [
-        async () => {
-          const d = await fetchJsonTimeout('https://api.ipify.org?format=json', 3800);
-          if (!d || !d.ip) throw new Error('no ip');
-          return { ip: String(d.ip).trim(), location: '' };
-        },
         async () => {
           const d = await fetchJsonTimeout('https://ipwho.is/', 4200);
           if (!d || !d.ip) throw new Error('no ip');
-          const loc = [d.country, d.city].filter(Boolean).join(' · ');
-          return { ip: String(d.ip).trim(), location: loc };
+          return {
+            ip: String(d.ip).trim(),
+            location: formatLocation(d.country, d.region, d.city)
+          };
         },
         async () => {
-          const d = await fetchJsonTimeout('https://api64.ipify.org?format=json', 4000);
+          const d = await fetchJsonTimeout('https://ipapi.co/json/', 4200);
+          if (!d || !d.ip) throw new Error('no ip');
+          return {
+            ip: String(d.ip).trim(),
+            location: formatLocation(d.country_name, d.region, d.city)
+          };
+        },
+        async () => {
+          const d = await fetchJsonTimeout('https://api.ipify.org?format=json', 3800);
           if (!d || !d.ip) throw new Error('no ip');
           return { ip: String(d.ip).trim(), location: '' };
         }
@@ -142,24 +142,6 @@
         } catch (err) {}
       }
 
-      // Enrich city/country asynchronously if ipify succeeded without geo
-      if (resolved && resolved.ip && !resolved.location) {
-        fetchJsonTimeout(`https://ipwho.is/${encodeURIComponent(resolved.ip)}`, 3500)
-          .then((geo) => {
-            if (geo && (geo.country || geo.city)) {
-              this.info.location = [geo.country, geo.city].filter(Boolean).join(' · ');
-              try {
-                sessionStorage.setItem(IP_CACHE_KEY, JSON.stringify({
-                  ip: this.info.ip,
-                  location: this.info.location,
-                  ts: Date.now()
-                }));
-              } catch (e) {}
-            }
-          })
-          .catch(() => {});
-      }
-
       if (resolved && resolved.ip) {
         this.info.ip = resolved.ip;
         this.info.ipMasked = maskIp(resolved.ip);
@@ -167,15 +149,15 @@
         this.info.ipHash = await sha256Hex('NOEL_IP::' + resolved.ip);
         try {
           sessionStorage.setItem(IP_CACHE_KEY, JSON.stringify({
-            ip: resolved.ip,
+            ip: this.info.ip,
             location: this.info.location,
             ts: Date.now()
           }));
         } catch (e) {}
       } else {
-        // Fallback: bind strictly to hardware fingerprint when offline / firewall blocks IP lookup
         this.info.ip = 'local-' + deviceId.slice(0, 8);
-        this.info.ipMasked = '受限网络 (设备核验)';
+        this.info.ipMasked = '本地网络';
+        this.info.location = '未知区域';
         this.info.ipHash = await sha256Hex('NOEL_IP_FALLBACK::' + deviceId);
       }
 

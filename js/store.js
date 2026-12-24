@@ -1,149 +1,157 @@
 /* ==========================================================================
-   MAISON NOËL · Stealth Auth (SHA-256), Strict Same-IP Lock & Supabase Sync
+   MAISON NOËL · Name-Only Guest Auth, Silent IP/Geo Guard, Wallet & Leaderboard
+   5 Exact Tiers: MYSTERY (Unique Prismatic), SSR ¥30, SR ¥0.91, R ¥0.08, N 滚木
    ========================================================================== */
 
 (function (global) {
   const Noel = (global.Noel = global.Noel || {});
 
-  const DB_KEY = 'maison_noel_sentinel_db_v4';
-  const SESSION_KEY = 'maison_noel_sentinel_session_v4';
+  const DB_KEY = 'maison_noel_gala_db_v5';
+  const SESSION_KEY = 'maison_noel_gala_session_v5';
 
-  // Pre-hashed SHA-256 digest of owner key (zero plaintext secret in repo!)
+  // Pre-hashed SHA-256 of owner master key (zero plaintext in public source!)
   const DEFAULT_OWNER_KEY_HASH = '050a117c909727e448e3fc4add8fe09fc364a66f822222fb291a92bd61a50247';
 
   const TIERS = {
+    MYSTERY: {
+      code: 'MYSTERY',
+      label: 'MYSTERY · 神秘大奖',
+      short: 'MYSTERY',
+      badgeClass: 'tier-mystery',
+      rankTag: '欧皇',
+      rankClass: 'rank-emperor-prism',
+      accent: '#ff9de8',
+      isEmperor: true
+    },
     SSR: {
       code: 'SSR',
-      label: 'SSR · 圣夜奇迹',
+      label: 'SSR · 30元红包',
       short: 'SSR',
       badgeClass: 'tier-ssr',
-      wheelBg: ['#6d4512', '#3a2105'],
-      accent: '#f7d179'
+      rankTag: '欧皇',
+      rankClass: 'rank-emperor',
+      accent: '#f7d179',
+      isEmperor: true
     },
     SR: {
       code: 'SR',
-      label: 'SR · 鎏金臻礼',
+      label: 'SR · 0.91元红包',
       short: 'SR',
       badgeClass: 'tier-sr',
-      wheelBg: ['#761527', '#420814'],
-      accent: '#f2788b'
+      rankTag: '',
+      rankClass: '',
+      accent: '#f2788b',
+      isEmperor: false
     },
     R: {
       code: 'R',
-      label: 'R · 暖冬珍藏',
+      label: 'R · 0.08元红包',
       short: 'R',
       badgeClass: 'tier-r',
-      wheelBg: ['#134a3a', '#092a21'],
-      accent: '#6edbb8'
+      rankTag: '',
+      rankClass: '',
+      accent: '#6edbb8',
+      isEmperor: false
     },
     N: {
       code: 'N',
-      label: 'N · 平安礼遇',
+      label: 'N · 滚木',
       short: 'N',
       badgeClass: 'tier-n',
-      wheelBg: ['#16344a', '#0c1e2d'],
-      accent: '#98c7ea'
+      rankTag: '非酋',
+      rankClass: 'rank-feiqiu',
+      accent: '#98c7ea',
+      isEmperor: false
     }
   };
 
   const FORTUNES = [
     '雪落无声，所有温柔与惊喜都在奔赴你的路上。',
-    '愿你在这个冬夜，被壁炉的暖光与最爱的人紧紧环抱。',
-    '圣夜钟声敲响之时，这一年的每一份期盼都将迎来华丽回响。',
-    '把整年的星光折进丝绒礼匣，愿你的新年光芒万丈、喜乐安宁。',
-    '极光划破长夜，你许下的心愿正在雪色深处悄然绽放。',
-    '圣诞老人偷偷记下了你的温柔与坚持，所以派这份好运先一步到达。',
-    '愿香料热红酒的醇暖与初雪的清冽，陪你赴约滚烫的新岁。',
-    '此刻飘落的每一片六角雪晶，都是冬夜写给你的限定情书。',
-    '愿你眼底常有星辰，手边常有暖茶，心底永远住着圣诞的童话。',
-    '今夜风雪正好，宜许愿、宜相逢、宜把最珍贵的奇迹收入囊中。'
+    '愿今夜壁炉的暖光与最珍贵的人，将你温柔环抱。',
+    '圣诞钟声敲响之时，一整年的期盼都将迎来灿烂回响。',
+    '极光划破长夜，你心底的小愿望正在悄然发芽。',
+    '愿热红酒的香气与初雪的清冽，陪你奔赴滚烫的新一年。',
+    '此刻飘落的每一片雪晶，都是冬夜写给你的限定情书。',
+    '愿你眼底常有星辰，手边常有热茶，心底永远住着童话。',
+    '平安夜风雪正好，宜许愿、宜重逢、宜满载星光而归。'
   ];
 
+  // Exact 5-tier Christmas Prize Pool requested by owner
   const DEFAULT_PRIZES = [
     {
-      id: 'p1',
-      name: '极光圣诞皇冠礼匣',
-      tier: 'SSR',
-      weight: 3,
+      id: 'mystery_1',
+      name: 'MYSTERY GIFT · 神秘大奖',
+      shortName: 'MYSTERY GIFT',
+      tier: 'MYSTERY',
+      kind: 'mystery',
+      amount: 0,
+      weight: 2,
       stock: 1,
       maxStock: 1,
       image: './assets/prize-ssr.jpg',
-      desc: '今夜最璀璨的星雪奇迹 · 殿堂级神秘圣诞终极大奖'
+      desc: '全场仅此 1 份 · 炫彩星穹终极神秘惊喜，抽中后请直接联系我本人领取',
+      claimNote: '全场唯一神秘大奖！请截图此卡包凭证，向我本人联系领取专属惊喜'
     },
     {
-      id: 'p2',
-      name: '鎏金复古拍立得礼盒',
-      tier: 'SR',
-      weight: 7,
+      id: 'ssr_30',
+      name: '30 RMB 圣诞红包',
+      shortName: '30元红包',
+      tier: 'SSR',
+      kind: 'redpacket',
+      amount: 30,
+      weight: 5,
       stock: 3,
       maxStock: 3,
-      image: './assets/prize-camera.jpg',
-      desc: '象牙皮纹与香槟黄铜，定格冬夜暖光与挚友笑颜'
+      image: './assets/prize-redpacket-ssr.jpg',
+      desc: '鎏金丝绒头等圣诞现金红包 · 已自动存入你的个人卡包',
+      claimNote: '请凭此卡包凭证截图，向我本人联系领取 ¥30.00 圣诞红包'
     },
     {
-      id: 'p3',
-      name: '星夜殿堂降噪耳机',
+      id: 'sr_091',
+      name: '0.91 RMB 圣诞红包',
+      shortName: '0.91元红包',
       tier: 'SR',
-      weight: 8,
-      stock: 3,
-      maxStock: 3,
-      image: './assets/prize-headphones.jpg',
-      desc: '祖母绿小牛皮与拉丝鎏金，隔绝喧嚣独享圣夜乐章'
-    },
-    {
-      id: 'p4',
-      name: '北欧香料热红酒晶杯组',
-      tier: 'R',
-      weight: 14,
-      stock: 8,
-      maxStock: 8,
-      image: './assets/prize-wine.jpg',
-      desc: '手工切割水晶醒酒器与金边高脚杯，肉桂甜橙微醺之夜'
-    },
-    {
-      id: 'p5',
-      name: '雪松浮雕香薰蜡烛',
-      tier: 'R',
-      weight: 15,
-      stock: 10,
-      maxStock: 10,
-      image: './assets/prize-candle.jpg',
-      desc: '翡翠玻璃配古铜雕花盖，点亮松针与壁炉琥珀暖香'
-    },
-    {
-      id: 'p6',
-      name: '皇家绒羽麋鹿公仔',
-      tier: 'R',
-      weight: 15,
-      stock: 12,
-      maxStock: 12,
-      image: './assets/prize-deer.jpg',
-      desc: '焦糖丝绒与绯红手工围巾，伴你度过每一个温暖冬夜'
-    },
-    {
-      id: 'p7',
-      name: '法式骨瓷热可可礼遇',
-      tier: 'N',
-      weight: 19,
+      kind: 'redpacket',
+      amount: 0.91,
+      weight: 18,
       stock: -1,
       maxStock: -1,
-      image: './assets/prize-cocoa.jpg',
-      desc: '描金骨瓷杯盛满丝滑热可可与焦糖烤棉花糖'
+      image: './assets/gift-box-red.jpg',
+      desc: '暖心冬日限定现金红包 · 已自动存入你的个人卡包',
+      claimNote: '请凭此卡包凭证截图，向我本人联系领取 ¥0.91 圣诞红包'
     },
     {
-      id: 'p8',
-      name: '工坊手作鎏金姜饼屋',
-      tier: 'N',
-      weight: 19,
+      id: 'r_008',
+      name: '0.08 RMB 圣诞红包',
+      shortName: '0.08元红包',
+      tier: 'R',
+      kind: 'redpacket',
+      amount: 0.08,
+      weight: 30,
       stock: -1,
       maxStock: -1,
-      image: './assets/prize-gingerbread.jpg',
-      desc: '糖霜蕾丝与金箔星点，封存平安夜最甜蜜的童话气息'
+      image: './assets/gift-box-emerald.jpg',
+      desc: '初雪幸运圣诞小红包 · 蚊子腿也是爱，已存入你的个人卡包',
+      claimNote: '请凭此卡包凭证截图，向我本人联系领取 ¥0.08 圣诞红包'
+    },
+    {
+      id: 'n_log',
+      name: '滚木',
+      shortName: '滚木',
+      tier: 'N',
+      kind: 'log',
+      amount: 0,
+      weight: 45,
+      stock: -1,
+      maxStock: -1,
+      image: './assets/prize-log.svg',
+      desc: '一根戴着圣诞帽滚过雪地的精致松木，恭喜喜提非酋认证',
+      claimNote: '平安夜非酋纪念认证 · 愿来年欧气爆棚！'
     }
   ];
 
   function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
-  function normalizeAccount(raw) { return String(raw || '').trim().toLowerCase().replace(/\s+/g, ''); }
+  function normalizeNameKey(raw) { return String(raw || '').trim().toLowerCase().replace(/\s+/g, ''); }
 
   function formatTime(date = new Date()) {
     const pad = (n) => String(n).padStart(2, '0');
@@ -170,15 +178,15 @@
     return {
       ownerKeyHash: DEFAULT_OWNER_KEY_HASH,
       consumeStock: true,
-      ipLockEnabled: true, // Strictly 1 draw per public IP + device fingerprint!
+      ipLockEnabled: true, // Strictly enforced silently behind the scenes!
       sfxEnabled: true,
       supabaseUrl: '',
       supabaseAnonKey: '',
       prizes: deepClone(DEFAULT_PRIZES),
       users: {},
       draws: [],
-      claimedIps: {}, // ipHash -> { ip, ipMasked, account, displayName, drawId, claimedAt }
-      claimedDevices: {}, // deviceId -> { account, displayName, drawId }
+      claimedIps: {},
+      claimedDevices: {},
       events: [],
       blockedAttempts: 0,
       ipBlockedAttempts: 0,
@@ -252,19 +260,17 @@
       const now = Date.now();
       this.db.events.unshift({
         id: `ev_${now}_${Math.random().toString(36).slice(2, 6)}`,
-        type, // 'login' | 'draw' | 'rare' | 'blocked' | 'ip_block' | 'download' | 'admin'
+        type,
         message,
         meta,
         timestamp: now,
         timeStr: formatTime(new Date(now))
       });
-      if (this.db.events.length > 180) this.db.events.length = 180;
+      if (this.db.events.length > 200) this.db.events.length = 200;
     }
 
-    // Optional live Supabase RPC call (when owner configures Supabase URL + publishable key)
-    hasSupabaseConfig() {
-      return Boolean(this.db.supabaseUrl && this.db.supabaseAnonKey);
-    }
+    // Optional Supabase Cloud REST RPC
+    hasSupabaseConfig() { return Boolean(this.db.supabaseUrl && this.db.supabaseAnonKey); }
 
     async callSupabaseRpc(fnName, payload) {
       if (!this.hasSupabaseConfig()) return null;
@@ -278,30 +284,24 @@
         },
         body: JSON.stringify(payload || {})
       });
-      if (!res.ok) throw new Error(`Supabase RPC HTTP ${res.status}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return await res.json();
     }
 
     async testSupabaseConnection(url, anonKey) {
       const base = String(url || '').trim().replace(/\/+$/, '');
       const key = String(anonKey || '').trim();
-      if (!base || !key) return { ok: false, error: '请同时填写 Project URL 和 Publishable / Anon Key' };
+      if (!base || !key) return { ok: false, error: '请填写 Project URL 与 Publishable Key' };
       try {
         const res = await fetch(`${base}/rest/v1/rpc/check_draw_eligibility`, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            apikey: key,
-            Authorization: `Bearer ${key}`
-          },
-          body: JSON.stringify({ p_account: '__healthcheck__', p_ip_hash: '__healthcheck__' })
+          headers: { 'Content-Type': 'application/json', apikey: key, Authorization: `Bearer ${key}` },
+          body: JSON.stringify({ p_account: '__ping__', p_ip_hash: '__ping__' })
         });
-        if (!res.ok) {
-          return { ok: false, error: `连接返回 HTTP ${res.status}，请确认已执行 supabase-schema.sql` };
-        }
+        if (!res.ok) return { ok: false, error: `连接返回 HTTP ${res.status}，请先执行 supabase-schema.sql` };
         return { ok: true };
       } catch (err) {
-        return { ok: false, error: '无法连接 Supabase，请检查 URL 或网络环境' };
+        return { ok: false, error: '无法连接到 Supabase，请检查 URL 或网络' };
       }
     }
 
@@ -309,29 +309,26 @@
       this.db = this.loadDB();
       this.db.supabaseUrl = String(url || '').trim().replace(/\/+$/, '');
       this.db.supabaseAnonKey = String(anonKey || '').trim();
-      this.pushEvent('admin', this.db.supabaseUrl ? '主理人已启用 Supabase 云端同步配置' : '主理人已断开 Supabase 云端配置');
+      this.pushEvent('admin', this.db.supabaseUrl ? '主理人已连接 Supabase 云端数据库' : '主理人已切换回本地模式');
       this.saveDB();
     }
 
     async pullSupabaseSnapshotToLocal() {
-      if (!this.hasSupabaseConfig()) return { ok: false, error: '未配置 Supabase' };
+      if (!this.hasSupabaseConfig()) return { ok: false, error: '尚未配置 Supabase' };
       try {
-        const snap = await this.callSupabaseRpc('sentinel_get_snapshot', {
-          p_owner_key_hash: this.db.ownerKeyHash
-        });
+        const snap = await this.callSupabaseRpc('sentinel_get_snapshot', { p_owner_key_hash: this.db.ownerKeyHash });
         if (!snap || !snap.ok) return { ok: false, error: '云端鉴权未通过或函数未部署' };
-
         this.db = this.loadDB();
-        const existingIds = new Set(this.db.draws.map((d) => d.serial + d.account));
+        const existing = new Set(this.db.draws.map((d) => d.serial + d.account));
         (snap.draws || []).forEach((cd) => {
           const sig = cd.serial + cd.account;
-          if (!existingIds.has(sig)) {
+          if (!existing.has(sig)) {
             const ts = new Date(cd.created_at).getTime() || Date.now();
+            const matchPrize = this.db.prizes.find((p) => p.id === cd.prize_id) || this.db.prizes[this.db.prizes.length - 1];
             const rec = {
               id: cd.id,
               serial: cd.serial,
               account: cd.account,
-              rawAccount: cd.raw_account,
               displayName: cd.display_name,
               ip: cd.ip_masked,
               ipMasked: cd.ip_masked,
@@ -340,11 +337,14 @@
               deviceId: cd.device_id || '',
               prizeId: cd.prize_id,
               prizeName: cd.prize_name,
+              shortName: matchPrize.shortName || cd.prize_name,
               prizeImage: cd.prize_image,
               tier: cd.tier,
-              desc: '',
+              kind: matchPrize.kind || 'redpacket',
+              amount: matchPrize.amount || 0,
+              desc: matchPrize.desc || '',
+              claimNote: matchPrize.claimNote || '请截图凭证向我本人联系领取',
               fortune: cd.fortune,
-              mode: cd.mode || 'wish',
               timestamp: ts,
               timeStr: formatTime(new Date(ts))
             };
@@ -352,7 +352,6 @@
             if (!this.db.users[cd.account]) {
               this.db.users[cd.account] = {
                 account: cd.account,
-                rawAccount: cd.raw_account,
                 displayName: cd.display_name,
                 ip: cd.ip_masked,
                 ipMasked: cd.ip_masked,
@@ -388,44 +387,35 @@
       }
     }
 
-    // Check if current IP or device already completed a draw under ANY other account
-    checkIpCollisionForAccount(accountKey, netInfo) {
-      if (!this.db.ipLockEnabled) return null;
-      if (!netInfo) return null;
-
+    // Silent IP / device collision check (NEVER exposed as "IP error" to guest!)
+    checkSilentCollision(accountKey, netInfo) {
+      if (!this.db.ipLockEnabled || !netInfo) return null;
       if (netInfo.ipHash && this.db.claimedIps[netInfo.ipHash]) {
         const lock = this.db.claimedIps[netInfo.ipHash];
-        if (lock.account !== accountKey) {
-          return { type: 'IP', lock };
-        }
+        if (lock.account !== accountKey) return { type: 'IP', lock };
       }
       if (netInfo.deviceId && this.db.claimedDevices[netInfo.deviceId]) {
         const lock = this.db.claimedDevices[netInfo.deviceId];
-        if (lock.account !== accountKey) {
-          return { type: 'DEVICE', lock };
-        }
+        if (lock.account !== accountKey) return { type: 'DEVICE', lock };
       }
       return null;
     }
 
-    async loginGuest(displayName, rawAccount) {
+    // Name-Only Guest Login! Silent IP & approximate location captured strictly for owner Sentinel
+    async loginGuest(rawName) {
       const net = await Noel.ipGuard.ensureReady();
       this.db = this.loadDB();
-      const name = String(displayName || '').trim();
-      const accountKey = normalizeAccount(rawAccount);
-      if (!name) return { ok: false, error: '请填写您的尊称或姓名' };
-      if (accountKey.length < 2) return { ok: false, error: '请输入有效的手机号、工号或专属通行码（至少 2 位）' };
+      const name = String(rawName || '').trim();
+      const accountKey = normalizeNameKey(name);
+      if (name.length < 1) return { ok: false, error: '请写下你的名字' };
 
       const now = Date.now();
       const nowStr = formatTime(new Date(now));
       let user = this.db.users[accountKey];
-      let isNew = false;
 
       if (!user) {
-        isNew = true;
         user = {
           account: accountKey,
-          rawAccount: String(rawAccount).trim(),
           displayName: name,
           ip: net.ip,
           ipMasked: net.ipMasked,
@@ -441,7 +431,7 @@
           blockedHits: 0
         };
         this.db.users[accountKey] = user;
-        this.pushEvent('login', `新贵宾「${name}」(${user.rawAccount}) 入场 · IP ${net.ipMasked}${net.location ? ' · ' + net.location : ''}`, { account: accountKey, ip: net.ip });
+        this.pushEvent('login', `新宾客「${name}」入场 · IP ${net.ip}${net.location ? ' (' + net.location + ')' : ''}`, { account: accountKey, ip: net.ip });
       } else {
         user.displayName = name;
         user.ip = net.ip;
@@ -451,20 +441,19 @@
         user.deviceId = net.deviceId;
         user.lastLoginAt = now;
         user.lastLoginStr = nowStr;
-        this.pushEvent('login', `贵宾「${name}」(${user.rawAccount}) 再次入场 · IP ${net.ipMasked}`, { account: accountKey, ip: net.ip });
+        this.pushEvent('login', `宾客「${name}」再次入场 · IP ${net.ip}${net.location ? ' (' + net.location + ')' : ''}`, { account: accountKey, ip: net.ip });
       }
 
-      // Check whether this IP/device is already locked by another account (for immediate UI warning & telemetry)
-      const ipCollision = !user.hasDrawn ? this.checkIpCollisionForAccount(accountKey, net) : null;
-      if (ipCollision) {
+      // Silently log duplicate IP attempt in owner Sentinel only (NEVER tell guest about IP!)
+      const silentCollision = !user.hasDrawn ? this.checkSilentCollision(accountKey, net) : null;
+      if (silentCollision) {
         user.blockedHits = (user.blockedHits || 0) + 1;
         this.db.blockedAttempts = (this.db.blockedAttempts || 0) + 1;
         this.db.ipBlockedAttempts = (this.db.ipBlockedAttempts || 0) + 1;
-        const reasonTag = ipCollision.type === 'IP' ? `同 IP (${net.ipMasked})` : '同设备指纹';
         this.pushEvent(
           'ip_block',
-          `IP防刷预警：新账号「${name}」(${user.rawAccount}) 命中${reasonTag}限制（已由「${ipCollision.lock.displayName}」抽奖），已自动锁定`,
-          { account: accountKey, ip: net.ip, originalAccount: ipCollision.lock.account }
+          `静默拦截小号：「${name}」与已抽宾客「${silentCollision.lock.displayName}」同源 · IP ${net.ip}${net.location ? ' (' + net.location + ')' : ''}`,
+          { account: accountKey, ip: net.ip, originalAccount: silentCollision.lock.account }
         );
       }
 
@@ -476,11 +465,8 @@
         loginAt: now
       });
 
-      const existingDraw = user.drawId
-        ? this.db.draws.find((d) => d.id === user.drawId) || null
-        : null;
-
-      return { ok: true, isNew, user, existingDraw, ipCollision, net };
+      const existingDraw = this.getEffectiveDrawForCurrentUser();
+      return { ok: true, user, existingDraw, silentCollision };
     }
 
     async loginOwner(passphrase) {
@@ -490,7 +476,6 @@
         const waitSec = Math.ceil((this.adminLockUntil - now) / 1000);
         return { ok: false, error: `密钥连续错误过多，请 ${waitSec} 秒后再试` };
       }
-
       const candidateHash = await hashKey(passphrase);
       if (candidateHash !== (this.db.ownerKeyHash || DEFAULT_OWNER_KEY_HASH)) {
         this.failedAdminTries += 1;
@@ -505,14 +490,9 @@
       }
 
       this.failedAdminTries = 0;
-      this.pushEvent('admin', '主理人已通过 SHA-256 鉴权进入 NOËL SENTINEL 监控台');
+      this.pushEvent('admin', '主理人已进入 NOËL SENTINEL 实时监控台');
       this.saveDB();
-      this.saveSession({
-        role: 'owner',
-        account: 'owner',
-        displayName: '殿堂主理人',
-        loginAt: now
-      });
+      this.saveSession({ role: 'owner', account: 'owner', displayName: '殿堂主理人', loginAt: now });
       return { ok: true };
     }
 
@@ -539,6 +519,27 @@
       return this.db.draws.find((d) => d.id === user.drawId) || null;
     }
 
+    // If the user's IP/device already drew under an earlier name, seamlessly return THAT draw
+    // so they simply see "already participated" without ever knowing IP detection exists!
+    getEffectiveDrawForCurrentUser() {
+      const user = this.getCurrentUser();
+      if (!user) return null;
+      const own = this.getUserDraw(user.account);
+      if (own) return own;
+      const col = this.checkSilentCollision(user.account, Noel.ipGuard.info);
+      if (col && col.lock && col.lock.drawId) {
+        return this.db.draws.find((d) => d.id === col.lock.drawId) || null;
+      }
+      return null;
+    }
+
+    hasGuestExhaustedChance() {
+      const user = this.getCurrentUser();
+      if (!user) return false;
+      if (user.hasDrawn) return true;
+      return Boolean(this.checkSilentCollision(user.account, Noel.ipGuard.info));
+    }
+
     getEligiblePrizes() {
       return this.db.prizes.filter((p) => {
         const w = Math.max(0, Number(p.weight) || 0);
@@ -551,60 +552,46 @@
     recordCardDownload(record) {
       this.db = this.loadDB();
       this.db.cardDownloads = (this.db.cardDownloads || 0) + 1;
-      this.pushEvent('download', `贵宾「${record.displayName}」下载了「${record.prizeName}」鎏金凭证 (${record.serial})`);
+      this.pushEvent('download', `宾客「${record.displayName}」保存了「${record.prizeName}」卡券海报 (${record.serial})`);
       this.saveDB();
     }
 
-    // Strict 3-layer Anti-Multi-Account Atomic Draw Execution (Account + Real Public IP + Device Fingerprint + Optional Supabase Cloud)
-    async executeDrawForCurrentUser(mode = 'wish') {
+    // Atomic Draw Execution with 100% silent IP protection (zero mention of IP to guest!)
+    async executeDrawForCurrentUser() {
       const net = await Noel.ipGuard.ensureReady();
       this.db = this.loadDB();
 
       if (!this.session || this.session.role !== 'guest') {
-        return { ok: false, reason: 'NOT_LOGGED_IN', error: '请先凭请柬通行码登录' };
+        return { ok: false, reason: 'NOT_LOGGED_IN', error: '请先输入名字入场' };
       }
 
       const user = this.db.users[this.session.account];
-      if (!user) {
-        return { ok: false, reason: 'USER_MISSING', error: '会话已失效，请重新登录' };
-      }
+      if (!user) return { ok: false, reason: 'USER_MISSING', error: '会话已刷新，请重新输入名字' };
 
-      // Layer 1: Same Account Check
-      if (user.hasDrawn) {
+      // Check own account OR silent IP/device lock — both present the exact same warm festive message!
+      const collision = !user.hasDrawn ? this.checkSilentCollision(user.account, net) : null;
+      if (user.hasDrawn || collision) {
         user.blockedHits = (user.blockedHits || 0) + 1;
         this.db.blockedAttempts = (this.db.blockedAttempts || 0) + 1;
-        this.pushEvent('blocked', `拦截重复抽奖：账号「${user.displayName}」(${user.rawAccount}) 已用完 1 次机会 · IP ${net.ipMasked}`);
+        if (collision) {
+          this.db.ipBlockedAttempts = (this.db.ipBlockedAttempts || 0) + 1;
+          this.pushEvent(
+            'ip_block',
+            `静默拦截多号抽奖：「${user.displayName}」与「${collision.lock.displayName}」同源 · IP ${net.ip}${net.location ? ' (' + net.location + ')' : ''}`
+          );
+        } else {
+          this.pushEvent('blocked', `拦截重复点击：「${user.displayName}」已用完本次机会 · IP ${net.ip}`);
+        }
         this.saveDB();
         return {
           ok: false,
-          reason: 'ALREADY_DRAWN',
-          error: '您已使用过本次圣夜专属祈愿机会，每人严格限抽 1 次',
-          existingDraw: this.getUserDraw(user.account)
+          reason: 'ALREADY_PARTICIPATED',
+          error: '今夜的圣诞奇遇已为你开启，每位贵宾仅限参与一次，可在「我的卡包」重温礼遇',
+          existingDraw: this.getEffectiveDrawForCurrentUser()
         };
       }
 
-      // Layer 2: Same Public IP & Same Device Fingerprint Anti-Multi-Account Check!
-      const collision = this.checkIpCollisionForAccount(user.account, net);
-      if (collision) {
-        user.blockedHits = (user.blockedHits || 0) + 1;
-        this.db.blockedAttempts = (this.db.blockedAttempts || 0) + 1;
-        this.db.ipBlockedAttempts = (this.db.ipBlockedAttempts || 0) + 1;
-        const reasonTag = collision.type === 'IP' ? `同 IP (${net.ipMasked})` : '同设备指纹';
-        this.pushEvent(
-          'ip_block',
-          `IP防刷拦截：「${user.displayName}」(${user.rawAccount}) 试图换号重抽，检测到${reasonTag}已由「${collision.lock.displayName}」使用`,
-          { account: user.account, ip: net.ip, originalAccount: collision.lock.account }
-        );
-        this.saveDB();
-        return {
-          ok: false,
-          reason: 'IP_ALREADY_DRAWN',
-          error: `防刷保护已拦截：当前网络 IP (${net.ipMasked}) 已由账号「${collision.lock.displayName}」完成过抽奖，同一 IP 严格仅限抽取 1 次！`,
-          collision
-        };
-      }
-
-      // Optional Layer 3: Global Cloud Check via Supabase RPC (when configured)
+      // Optional cloud check via Supabase
       if (this.hasSupabaseConfig() && this.db.ipLockEnabled) {
         try {
           const cloudCheck = await this.callSupabaseRpc('check_draw_eligibility', {
@@ -615,25 +602,22 @@
             user.blockedHits = (user.blockedHits || 0) + 1;
             this.db.blockedAttempts = (this.db.blockedAttempts || 0) + 1;
             this.db.ipBlockedAttempts = (this.db.ipBlockedAttempts || 0) + 1;
-            this.pushEvent('ip_block', `云端防刷拦截：「${user.displayName}」在全网 Supabase 库中命中同 IP / 同账号限制 (${net.ipMasked})`);
+            this.pushEvent('ip_block', `云端静默拦截：「${user.displayName}」命中全网唯一限制 · IP ${net.ip}`);
             this.saveDB();
             return {
               ok: false,
-              reason: cloudCheck.reason || 'IP_ALREADY_DRAWN',
-              error: `云端防刷拦截：当前 IP (${net.ipMasked}) 已参与过本次全网抽奖，同一 IP 严格限抽 1 次！`
+              reason: 'ALREADY_PARTICIPATED',
+              error: '今夜的圣诞奇遇已为你开启，每位贵宾仅限参与一次'
             };
           }
-        } catch (err) {
-          // Graceful fallback to local guard if network hiccups
-        }
+        } catch (e) {}
       }
 
       const eligible = this.getEligiblePrizes();
       if (eligible.length === 0) {
-        return { ok: false, reason: 'OUT_OF_STOCK', error: '奖池所有典藏礼遇已全部派发完毕' };
+        return { ok: false, reason: 'OUT_OF_STOCK', error: '今夜的圣诞礼遇已全部派发完毕' };
       }
 
-      const wheelSnapshot = deepClone(eligible);
       const totalWeight = eligible.reduce((s, p) => s + Math.max(0, Number(p.weight) || 0), 0);
       let roll = Math.random() * totalWeight;
       let chosen = eligible[eligible.length - 1];
@@ -650,7 +634,6 @@
         id: `draw_${now}_${Math.random().toString(36).slice(2, 6)}`,
         serial,
         account: user.account,
-        rawAccount: user.rawAccount || user.account,
         displayName: user.displayName,
         ip: net.ip,
         ipMasked: net.ipMasked,
@@ -659,22 +642,25 @@
         deviceId: net.deviceId,
         prizeId: chosen.id,
         prizeName: chosen.name,
-        prizeImage: chosen.image || './assets/prize-ssr.jpg',
-        tier: chosen.tier || 'N',
+        shortName: chosen.shortName || chosen.name,
+        prizeImage: chosen.image,
+        tier: chosen.tier,
+        kind: chosen.kind || 'redpacket',
+        amount: Number(chosen.amount) || 0,
         desc: chosen.desc || '',
+        claimNote: chosen.claimNote || '请截图凭此卡券向我本人联系领取',
         fortune: pickFortune(),
-        mode,
         timestamp: now,
         timeStr: formatTime(new Date(now))
       };
 
-      // Atomically commit account lock + IP lock + device lock BEFORE animation starts!
       user.hasDrawn = true;
       user.drawId = record.id;
       user.drawnAt = now;
       user.ip = net.ip;
       user.ipMasked = net.ipMasked;
       user.ipHash = net.ipHash;
+      if (net.location) user.ipLocation = net.location;
       user.deviceId = net.deviceId;
 
       if (net.ipHash) {
@@ -697,24 +683,22 @@
       }
 
       this.db.draws.unshift(record);
-      const evType = (chosen.tier === 'SSR' || chosen.tier === 'SR') ? 'rare' : 'draw';
-      const modeName = mode === 'giftbox' ? '丝绒秘匣' : mode === 'wheel' ? '鎏金星盘' : '星穹流星祈愿';
+      const evType = (chosen.tier === 'MYSTERY' || chosen.tier === 'SSR') ? 'rare' : 'draw';
       this.pushEvent(
         evType,
-        `贵宾「${user.displayName}」(${net.ipMasked}) 经${modeName}抽中 [${chosen.tier}] ${chosen.name} (${serial})`,
+        `宾客「${user.displayName}」抽中 [${chosen.tier}] ${chosen.name} · IP ${net.ip}${net.location ? ' (' + net.location + ')' : ''}`,
         { account: user.account, tier: chosen.tier, ip: net.ip }
       );
       this.saveDB();
 
-      // Fire-and-forget cloud sync to Supabase if configured
       if (this.hasSupabaseConfig()) {
         this.callSupabaseRpc('record_christmas_draw', {
           p_serial: record.serial,
           p_account: record.account,
-          p_raw_account: record.rawAccount,
+          p_raw_account: record.displayName,
           p_display_name: record.displayName,
           p_ip_hash: record.ipHash,
-          p_ip_masked: record.ipMasked,
+          p_ip_masked: record.ip,
           p_ip_location: record.ipLocation,
           p_device_id: record.deviceId,
           p_prize_id: record.prizeId,
@@ -722,39 +706,33 @@
           p_prize_image: record.prizeImage,
           p_tier: record.tier,
           p_fortune: record.fortune,
-          p_mode: record.mode
+          p_mode: 'wish'
         }).catch(() => {});
       }
 
-      return { ok: true, chosen, record, wheelSnapshot };
+      return { ok: true, chosen, record };
     }
 
-    // Owner Console Operations
+    // Owner Console Actions
     resetUserChance(account) {
       this.db = this.loadDB();
       const user = this.db.users[account];
       if (!user) return false;
       if (user.drawId) {
-        const oldIdx = this.db.draws.findIndex((d) => d.id === user.drawId);
-        if (oldIdx !== -1) {
-          const oldDraw = this.db.draws[oldIdx];
-          const prize = this.db.prizes.find((p) => p.id === oldDraw.prizeId);
-          if (prize && prize.stock >= 0 && prize.maxStock > 0 && prize.stock < prize.maxStock) {
-            prize.stock += 1;
-          }
-          this.db.draws.splice(oldIdx, 1);
+        const idx = this.db.draws.findIndex((d) => d.id === user.drawId);
+        if (idx !== -1) {
+          const old = this.db.draws[idx];
+          const prize = this.db.prizes.find((p) => p.id === old.prizeId);
+          if (prize && prize.stock >= 0 && prize.maxStock > 0 && prize.stock < prize.maxStock) prize.stock += 1;
+          this.db.draws.splice(idx, 1);
         }
       }
-      if (user.ipHash && this.db.claimedIps[user.ipHash]?.account === account) {
-        delete this.db.claimedIps[user.ipHash];
-      }
-      if (user.deviceId && this.db.claimedDevices[user.deviceId]?.account === account) {
-        delete this.db.claimedDevices[user.deviceId];
-      }
+      if (user.ipHash && this.db.claimedIps[user.ipHash]?.account === account) delete this.db.claimedIps[user.ipHash];
+      if (user.deviceId && this.db.claimedDevices[user.deviceId]?.account === account) delete this.db.claimedDevices[user.deviceId];
       user.hasDrawn = false;
       user.drawId = null;
       delete user.drawnAt;
-      this.pushEvent('admin', `主理人为贵宾「${user.displayName}」重赋资格并释放其 IP 绑定`);
+      this.pushEvent('admin', `主理人为「${user.displayName}」重赋资格并释放其 IP 绑定`);
       this.saveDB();
       return true;
     }
@@ -763,13 +741,9 @@
       this.db = this.loadDB();
       const user = this.db.users[account];
       if (!user) return false;
-      if (user.ipHash && this.db.claimedIps[user.ipHash]) {
-        delete this.db.claimedIps[user.ipHash];
-      }
-      if (user.deviceId && this.db.claimedDevices[user.deviceId]) {
-        delete this.db.claimedDevices[user.deviceId];
-      }
-      this.pushEvent('admin', `主理人已解封 IP ${user.ipMasked || ''}，该网络下其他新账号可参与抽奖`);
+      if (user.ipHash && this.db.claimedIps[user.ipHash]) delete this.db.claimedIps[user.ipHash];
+      if (user.deviceId && this.db.claimedDevices[user.deviceId]) delete this.db.claimedDevices[user.deviceId];
+      this.pushEvent('admin', `主理人已释放 IP ${user.ip || ''} 的限制`);
       this.saveDB();
       return true;
     }
@@ -782,7 +756,7 @@
       if (user.ipHash && this.db.claimedIps[user.ipHash]?.account === account) delete this.db.claimedIps[user.ipHash];
       if (user.deviceId && this.db.claimedDevices[user.deviceId]?.account === account) delete this.db.claimedDevices[user.deviceId];
       delete this.db.users[account];
-      this.pushEvent('admin', `主理人移除了贵宾「${user.displayName}」档案`);
+      this.pushEvent('admin', `主理人移除了「${user.displayName}」档案`);
       this.saveDB();
       return true;
     }
@@ -792,14 +766,14 @@
       if (Array.isArray(prizes) && prizes.length >= 2) this.db.prizes = deepClone(prizes);
       if (typeof consumeStock === 'boolean') this.db.consumeStock = consumeStock;
       if (typeof ipLockEnabled === 'boolean') this.db.ipLockEnabled = ipLockEnabled;
-      this.pushEvent('admin', `主理人更新了配置（同IP限抽：${this.db.ipLockEnabled ? '开启' : '关闭'}）`);
+      this.pushEvent('admin', '主理人更新了奖池配置与静默防重策略');
       this.saveDB();
     }
 
     restoreAllStock() {
       this.db = this.loadDB();
       this.db.prizes.forEach((p) => { if (p.maxStock > 0) p.stock = p.maxStock; });
-      this.pushEvent('admin', '主理人补满了所有有限珍品库存');
+      this.pushEvent('admin', '主理人补满了所有限量奖品库存');
       this.saveDB();
     }
 
@@ -814,118 +788,105 @@
       this.db.ipBlockedAttempts = 0;
       this.db.cardDownloads = 0;
       this.db.prizes.forEach((p) => { if (p.maxStock > 0) p.stock = p.maxStock; });
-      this.pushEvent('admin', '主理人已清空全部监控档案、IP锁并重置库存');
+      this.pushEvent('admin', '主理人已清空全部监控档案与 IP 记录');
       this.saveDB();
     }
 
     seedDemoAnalyticsData() {
       this.db = this.loadDB();
-      const sampleGuests = [
-        ['林星河', 'VIP-1001', '114.242.18.41', '北京'], ['苏晚晴', 'VIP-1002', '183.192.64.22', '上海'],
-        ['陈屿白', 'VIP-1003', '113.88.210.17', '深圳'], ['温知夏', 'VIP-1004', '125.118.42.93', '杭州'],
-        ['陆景明', 'VIP-1005', '118.114.91.55', '成都'], ['沈清欢', 'VIP-1006', '112.97.45.108', '广州'],
-        ['顾时安', 'VIP-1007', '221.226.19.77', '南京'], ['周子瑜', 'VIP-1008', '117.136.38.64', '武汉'],
-        ['许嘉言', 'VIP-1009', '123.151.72.14', '天津'], ['宋南乔', 'VIP-1010', '223.104.51.88', '苏州'],
-        ['江逾白', 'VIP-1011', '111.196.24.39', '北京'], ['夏听风', 'VIP-1012', '101.81.142.66', '上海'],
-        ['程知远', 'VIP-1013', '182.138.90.12', '重庆'], ['白露晞', 'VIP-1014', '116.25.88.104', '深圳'],
-        ['叶清弦', 'VIP-1015', '115.204.73.51', '杭州'], ['唐颂年', 'VIP-1016', '218.205.61.99', '西安'],
-        ['秦岁安', 'VIP-1017', '120.236.44.83', '广州'], ['贺星澜', 'VIP-1018', '180.168.29.71', '上海']
+      const samples = [
+        ['林星河', '114.242.18.41', '中国 · 北京', 'SSR'],
+        ['苏晚晴', '183.192.64.22', '中国 · 上海', 'SR'],
+        ['陈屿白', '113.88.210.17', '中国 · 深圳', 'N'],
+        ['温知夏', '125.118.42.93', '中国 · 杭州', 'R'],
+        ['陆景明', '118.114.91.55', '中国 · 成都', 'N'],
+        ['沈清欢', '112.97.45.108', '中国 · 广州', 'MYSTERY'],
+        ['顾时安', '221.226.19.77', '中国 · 南京', 'N'],
+        ['周子瑜', '117.136.38.64', '中国 · 武汉', 'R'],
+        ['许嘉言', '123.151.72.14', '中国 · 天津', 'SR'],
+        ['宋南乔', '223.104.51.88', '中国 · 苏州', 'N'],
+        ['江逾白', '111.196.24.39', '中国 · 北京', 'R'],
+        ['夏听风', '101.81.142.66', '中国 · 上海', 'N']
       ];
 
       const now = Date.now();
       let added = 0;
-      sampleGuests.forEach(([name, code, fakeIp, city], idx) => {
-        const key = normalizeAccount(code);
+      samples.forEach(([name, ip, loc, tier], idx) => {
+        const key = normalizeNameKey(name);
         if (this.db.users[key]) return;
-        const ts = now - (sampleGuests.length - idx) * 19 * 60 * 1000 - Math.floor(Math.random() * 5 * 60 * 1000);
-        const loginStr = formatTime(new Date(ts));
-        const willDraw = idx < 15;
-        const ipMasked = Noel.maskIp(fakeIp);
+        const prize = this.db.prizes.find((p) => p.tier === tier) || this.db.prizes[this.db.prizes.length - 1];
+        if (this.db.consumeStock && prize.stock === 0) return;
+        if (this.db.consumeStock && prize.stock > 0) prize.stock -= 1;
+
+        const ts = now - (samples.length - idx) * 16 * 60 * 1000;
+        const timeStr = formatTime(new Date(ts));
         const ipHash = 'demo_ip_' + idx;
-
-        const user = {
+        const serial = `#NOEL-${String(this.db.draws.length + 1).padStart(4, '0')}`;
+        const rec = {
+          id: `draw_${ts}_${idx}`,
+          serial,
           account: key,
-          rawAccount: code,
           displayName: name,
-          ip: fakeIp,
-          ipMasked,
+          ip,
+          ipMasked: Noel.maskIp(ip),
           ipHash,
-          ipLocation: `中国 · ${city}`,
+          ipLocation: loc,
           deviceId: 'demo_dev_' + idx,
-          firstLoginAt: ts,
-          firstLoginStr: loginStr,
-          lastLoginAt: ts,
-          lastLoginStr: loginStr,
-          hasDrawn: false,
-          drawId: null,
-          blockedHits: idx === 2 || idx === 6 ? 1 : 0
+          prizeId: prize.id,
+          prizeName: prize.name,
+          shortName: prize.shortName || prize.name,
+          prizeImage: prize.image,
+          tier: prize.tier,
+          kind: prize.kind,
+          amount: Number(prize.amount) || 0,
+          desc: prize.desc,
+          claimNote: prize.claimNote,
+          fortune: pickFortune(),
+          timestamp: ts,
+          timeStr
         };
-        this.db.users[key] = user;
-        added++;
 
-        if (willDraw) {
-          const eligible = this.getEligiblePrizes();
-          if (eligible.length === 0) return;
-          const totalW = eligible.reduce((s, p) => s + Math.max(0, Number(p.weight) || 0), 0);
-          let r = Math.random() * totalW;
-          let chosen = eligible[eligible.length - 1];
-          for (let i = 0; i < eligible.length; i++) {
-            r -= Math.max(0, Number(eligible[i].weight) || 0);
-            if (r <= 0) { chosen = eligible[i]; break; }
-          }
-          if (this.db.consumeStock && chosen.stock > 0) chosen.stock -= 1;
+        this.db.users[key] = {
+          account: key,
+          displayName: name,
+          ip,
+          ipMasked: Noel.maskIp(ip),
+          ipHash,
+          ipLocation: loc,
+          deviceId: rec.deviceId,
+          firstLoginAt: ts - 30000,
+          firstLoginStr: formatTime(new Date(ts - 30000)),
+          lastLoginAt: ts,
+          lastLoginStr: timeStr,
+          hasDrawn: true,
+          drawId: rec.id,
+          drawnAt: ts,
+          blockedHits: idx === 2 ? 1 : 0
+        };
+        this.db.claimedIps[ipHash] = { ip, ipMasked: rec.ipMasked, account: key, displayName: name, drawId: rec.id, claimedAt: ts };
+        this.db.draws.unshift(rec);
+        this.db.events.push({
+          id: `ev_demo_${idx}`,
+          type: (tier === 'MYSTERY' || tier === 'SSR') ? 'rare' : 'draw',
+          message: `宾客「${name}」抽中 [${tier}] ${prize.name} · IP ${ip} (${loc})`,
+          meta: { account: key, ip },
+          timestamp: ts,
+          timeStr
+        });
 
-          const drawTs = ts + 45 * 1000;
-          const serial = `#NOEL-${String(this.db.draws.length + 1).padStart(4, '0')}`;
-          const rec = {
-            id: `draw_${drawTs}_${idx}`,
-            serial,
-            account: key,
-            rawAccount: code,
-            displayName: name,
-            ip: fakeIp,
-            ipMasked,
-            ipHash,
-            ipLocation: `中国 · ${city}`,
-            deviceId: user.deviceId,
-            prizeId: chosen.id,
-            prizeName: chosen.name,
-            prizeImage: chosen.image,
-            tier: chosen.tier,
-            desc: chosen.desc,
-            fortune: pickFortune(),
-            mode: idx % 3 === 0 ? 'giftbox' : idx % 3 === 1 ? 'wheel' : 'wish',
-            timestamp: drawTs,
-            timeStr: formatTime(new Date(drawTs))
-          };
-          user.hasDrawn = true;
-          user.drawId = rec.id;
-          user.drawnAt = drawTs;
-          this.db.claimedIps[ipHash] = { ip: fakeIp, ipMasked, account: key, displayName: name, drawId: rec.id, claimedAt: drawTs };
-          this.db.draws.unshift(rec);
-
+        if (idx === 2) {
+          this.db.blockedAttempts += 1;
+          this.db.ipBlockedAttempts += 1;
           this.db.events.push({
-            id: `ev_demo_${idx}`,
-            type: (chosen.tier === 'SSR' || chosen.tier === 'SR') ? 'rare' : 'draw',
-            message: `贵宾「${name}」(${ipMasked} · ${city}) 抽中 [${chosen.tier}] ${chosen.name} (${serial})`,
-            meta: { account: key, tier: chosen.tier, ip: fakeIp },
-            timestamp: drawTs,
-            timeStr: rec.timeStr
+            id: `ev_demo_blk`,
+            type: 'ip_block',
+            message: `静默拦截小号：同 IP ${ip} (${loc}) 试图换名重抽，原已由「${name}」参与`,
+            meta: { ip },
+            timestamp: ts + 90000,
+            timeStr: formatTime(new Date(ts + 90000))
           });
-
-          if (user.blockedHits > 0) {
-            this.db.blockedAttempts += 1;
-            this.db.ipBlockedAttempts += 1;
-            this.db.events.push({
-              id: `ev_ipblk_${idx}`,
-              type: 'ip_block',
-              message: `IP防刷拦截：同 IP (${ipMasked} · ${city}) 试图换小号重抽，原已由「${name}」使用`,
-              meta: { account: key, ip: fakeIp },
-              timestamp: drawTs + 140000,
-              timeStr: formatTime(new Date(drawTs + 140000))
-            });
-          }
         }
+        added++;
       });
 
       this.db.draws.sort((a, b) => b.timestamp - a.timestamp);
@@ -944,7 +905,7 @@
       const currentHash = this.db.ownerKeyHash;
       this.db = Object.assign(createDefaultDB(), parsed);
       if (!this.db.ownerKeyHash) this.db.ownerKeyHash = currentHash;
-      this.pushEvent('admin', '主理人成功导入 JSON 监控备份');
+      this.pushEvent('admin', '主理人已导入历史 JSON 监控备份');
       this.saveDB();
     }
 
@@ -956,14 +917,18 @@
       const pendingUsers = totalUsers - drawnUsers;
       const participationRate = totalUsers > 0 ? Math.round((drawnUsers / totalUsers) * 100) : 0;
 
-      const tierCounts = { SSR: 0, SR: 0, R: 0, N: 0 };
+      const tierCounts = { MYSTERY: 0, SSR: 0, SR: 0, R: 0, N: 0 };
       const prizeWinMap = {};
       const uniqueIpSet = new Set();
+      let totalPayoutRmb = 0;
+      let mysteryWinner = null;
 
       draws.forEach((d) => {
         if (tierCounts[d.tier] !== undefined) tierCounts[d.tier] += 1;
         prizeWinMap[d.prizeId] = (prizeWinMap[d.prizeId] || 0) + 1;
         if (d.ipHash) uniqueIpSet.add(d.ipHash);
+        if (d.amount > 0) totalPayoutRmb += Number(d.amount);
+        if (d.tier === 'MYSTERY' && !mysteryWinner) mysteryWinner = d.displayName;
       });
 
       const totalWeight = this.db.prizes.reduce((s, p) => s + Math.max(0, Number(p.weight) || 0), 0);
@@ -971,8 +936,7 @@
         const wonCount = prizeWinMap[p.id] || 0;
         const theoreticalPct = totalWeight > 0 ? (Math.max(0, Number(p.weight) || 0) / totalWeight) * 100 : 0;
         const actualPct = draws.length > 0 ? (wonCount / draws.length) * 100 : 0;
-        const lowStock = this.db.consumeStock && p.stock >= 0 && p.stock <= 1;
-        return { ...p, wonCount, theoreticalPct, actualPct, lowStock };
+        return { ...p, wonCount, theoreticalPct, actualPct };
       });
 
       const now = new Date();
@@ -992,9 +956,6 @@
         if (bucketMap[key]) bucketMap[key].count += 1;
       });
 
-      const finiteRemaining = this.db.prizes.reduce((s, p) => s + (p.stock > 0 ? p.stock : 0), 0);
-      const lowStockAlerts = prizeStats.filter((p) => p.lowStock);
-
       return {
         totalUsers,
         drawnUsers,
@@ -1002,7 +963,10 @@
         participationRate,
         totalDraws: draws.length,
         uniqueIpsCount: uniqueIpSet.size,
-        highTierHits: tierCounts.SSR + tierCounts.SR,
+        emperorHits: tierCounts.MYSTERY + tierCounts.SSR,
+        feiqiuHits: tierCounts.N,
+        totalPayoutRmb: Math.round(totalPayoutRmb * 100) / 100,
+        mysteryWinner,
         blockedAttempts: this.db.blockedAttempts || 0,
         ipBlockedAttempts: this.db.ipBlockedAttempts || 0,
         cardDownloads: this.db.cardDownloads || 0,
@@ -1012,8 +976,6 @@
         usersList,
         draws,
         events: this.db.events || [],
-        finiteRemaining,
-        lowStockAlerts,
         cloudConnected: this.hasSupabaseConfig()
       };
     }

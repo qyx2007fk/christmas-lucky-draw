@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="46%" r="58%">
+      <stop offset="0%" stop-color="#202a36"/>
+      <stop offset="58%" stop-color="#0d131c"/>
+      <stop offset="100%" stop-color="#06090f"/>
+    </radialGradient>
+    <linearGradient id="bark" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#7c5234"/>
+      <stop offset="35%" stop-color="#5a3820"/>
+      <stop offset="75%" stop-color="#3f2513"/>
+      <stop offset="100%" stop-color="#28160a"/>
+    </linearGradient>
+    <radialGradient id="woodEnd" cx="44%" cy="44%" r="56%">
+      <stop offset="0%" stop-color="#f2d5a4"/>
+      <stop offset="55%" stop-color="#cfa066"/>
+      <stop offset="88%" stop-color="#8f5d32"/>
+      <stop offset="100%" stop-color="#4e2e16"/>
+    </radialGradient>
+    <linearGradient id="hatRed" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#dc3044"/>
+      <stop offset="65%" stop-color="#9e1526"/>
+      <stop offset="100%" stop-color="#640a16"/>
+    </linearGradient>
+    <linearGradient id="snowCap" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#cfe4f5"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff1c4"/>
+      <stop offset="55%" stop-color="#dfa84b"/>
+      <stop offset="100%" stop-color="#9a641b"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="22" stdDeviation="18" flood-color="#000" flood-opacity="0.72"/>
+    </filter>
+  </defs>
+
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <!-- Subtle Moonlit Floor Spotlight -->
+  <ellipse cx="300" cy="430" rx="205" ry="38" fill="rgba(152, 199, 234, 0.12)"/>
+
+  <!-- Charming Luxury Rolling Yule Log ("滚木") -->
+  <g filter="url(#sh)" transform="translate(0, 12)">
+    <!-- Back Rolling Motion Wind Wisps -->
+    <g stroke="rgba(220,240,255,0.28)" stroke-width="2" stroke-linecap="round" fill="none">
+      <path d="M72 344 Q102 338 124 344"/>
+      <path d="M58 370 Q94 364 118 370"/>
+      <path d="M84 394 Q108 390 126 394"/>
+    </g>
+
+    <!-- Main Pine Log Cylinder -->
+    <path d="M148 258 L412 246 C452 246, 474 286, 472 332 C470 378, 444 410, 404 412 L148 418 C108 416, 88 380, 90 336 C92 292, 114 258, 148 258 Z" fill="url(#bark)" stroke="#9a6e48" stroke-width="1.5"/>
+
+    <!-- Organic Bark Grain Grooves -->
+    <g stroke="#29160a" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.62">
+      <path d="M188 286 Q256 280 318 284"/>
+      <path d="M214 322 Q296 318 378 312"/>
+      <path d="M184 358 Q266 364 366 352"/>
+      <path d="M230 390 Q312 394 386 386"/>
+      <path d="M292 268 Q336 264 388 266"/>
+    </g>
+
+    <!-- Small Wooden Knot on Bark -->
+    <ellipse cx="272" cy="336" rx="18" ry="11" fill="#3a200f" stroke="#7d5333" stroke-width="2"/>
+    <ellipse cx="272" cy="336" rx="9" ry="5" fill="#5e3a20"/>
+
+    <!-- Gold Luxury Ribbon Tied Around the Middle of the Log -->
+    <path d="M312 249 Q332 330 308 414 L334 413 Q358 330 338 248 Z" fill="url(#ribbon)"/>
+    <!-- Cute Gold Bow Top -->
+    <g transform="translate(326, 250)">
+      <path d="M0 0 C-26 -24, -52 -12, -38 8 C-28 20, -10 10, 0 2 Z" fill="url(#ribbon)" stroke="#fff6d4" stroke-width="1"/>
+      <path d="M0 0 C26 -24, 52 -12, 38 8 C28 20, 10 10, 0 2 Z" fill="url(#ribbon)" stroke="#fff6d4" stroke-width="1"/>
+      <circle r="7" fill="#fff2c4"/>
+    </g>
+
+    <!-- Log Front Cut Cross-Section with Tree Rings -->
+    <ellipse cx="146" cy="338" rx="52" ry="80" fill="url(#woodEnd)" stroke="#4c2b14" stroke-width="5"/>
+    <ellipse cx="146" cy="338" rx="38" ry="60" fill="none" stroke="#9e6b3b" stroke-width="2.2" opacity="0.72"/>
+    <ellipse cx="146" cy="338" rx="24" ry="38" fill="none" stroke="#9e6b3b" stroke-width="1.8" opacity="0.65"/>
+    <ellipse cx="146" cy="338" rx="11" ry="18" fill="none" stroke="#8b5a2d" stroke-width="1.6" opacity="0.65"/>
+    <!-- Subtle Cute Crack Detail -->
+    <path d="M146 338 L174 374" stroke="#6c411f" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+
+    <!-- Soft Snow Dusting Blanket on Top of Log -->
+    <path d="M158 258 C184 244, 214 252, 236 250 C258 248, 280 242, 304 252 C296 266, 274 268, 254 262 C234 274, 206 270, 190 264 C174 272, 160 268, 158 258 Z" fill="url(#snowCap)" opacity="0.95"/>
+
+    <!-- Jaunty Plush Santa Claus Hat Perched on the Right End of the Log! -->
+    <g transform="translate(414, 236) rotate(14)">
+      <!-- Hat Cone -->
+      <path d="M-64 26 C-56 -36, -4 -78, 56 -64 C42 -26, 54 0, 62 24 Z" fill="url(#hatRed)" stroke="#5c0814" stroke-width="1.5"/>
+      <!-- Drooping Tail -->
+      <path d="M44 -64 C76 -62, 92 -34, 82 -14 C68 -24, 58 -36, 40 -42 Z" fill="url(#hatRed)"/>
+      <!-- Fluffy White Pom-Pom -->
+      <circle cx="82" cy="-10" r="18" fill="url(#snowCap)" stroke="#e4f1fc" stroke-width="1.5"/>
+      <!-- Fluffy White Fur Trim Brim -->
+      <rect x="-74" y="14" width="144" height="28" rx="14" fill="url(#snowCap)" stroke="#d9eaf8" stroke-width="1.5"/>
+    </g>
+
+    <!-- Tiny Pine Twig + Red Holly Berries -->
+    <g transform="translate(358, 250)">
+      <path d="M0 0 C14 -16, 36 -18, 48 -8 C34 4, 14 6, 0 0 Z" fill="#1e6a4b"/>
+      <circle cx="6" cy="-4" r="6" fill="#df2c42"/>
+      <circle cx="17" cy="-1" r="5.5" fill="#c71d32"/>
+      <circle cx="10" cy="6" r="5" fill="#e63e52"/>
+    </g>
+  </g>
+
+  <!-- Drifting Snow Crystals -->
+  <g fill="#e8f5ff" opacity="0.78">
+    <circle cx="114" cy="158" r="4"/>
+    <circle cx="212" cy="116" r="3"/>
+    <circle cx="496" cy="144" r="3.8"/>
+    <circle cx="514" cy="368" r="3"/>
+    <circle cx="96" cy="448" r="3.2"/>
+    <circle cx="446" cy="480" r="3.5"/>
+  </g>
+</svg>

@@ -1,54 +1,63 @@
 /* ==========================================================================
-   MAISON NOËL · Genshin Impact-Style Fullscreen Wish Meteor Cutscene Engine
-   60fps Canvas Cinema:
-   Act 1: Cosmic Starfield Warp & Swirling Snow-Cloud Vortex
-   Act 2: Arcing Shooting Star + Dramatic Mid-Flight Rarity Ignition (Blue -> Purple SR / Blinding Gold SSR!)
-   Act 3: Horizon Impact Supernova + Volumetric Radial God-Ray Beams
-   Act 4: Celestial Starburst Silhouette-to-Portrait Reveal!
+   MAISON NOËL · Painterly Luxury Cinema Reveal Sequence (v2)
+   Driven by Real Nano Banana Photography + Soft Optical Silk-Light Choreography
+   Zero crude geometric lines, zero hard triangles, pure Parisian cinema polish
    ========================================================================== */
 
 (function (global) {
   const Noel = (global.Noel = global.Noel || {});
 
-  const RARITY_PALETTES = {
+  const CINEMA_MOODS = {
+    MYSTERY: {
+      tint: 'rgba(186, 118, 255, 0.28)',
+      haloA: 'rgba(255, 166, 238, 0.92)',
+      haloB: 'rgba(118, 232, 255, 0.78)',
+      haloC: 'rgba(255, 224, 134, 0.85)',
+      ribbon: ['#fff8ff', '#ff9ae5', '#7ae8ff', '#ffe285'],
+      title: '全 场 唯 一 · 神 秘 奇 迹 降 临',
+      prism: true
+    },
     SSR: {
-      core: '#fffdf2',
-      glow: '#ffd659',
-      mid: '#f49b24',
-      trail: '#ffcf54',
-      beam: 'rgba(255, 224, 128, 0.44)',
-      tag: '★ 圣夜奇迹 · 出金降临 ★'
+      tint: 'rgba(218, 152, 42, 0.3)',
+      haloA: 'rgba(255, 245, 204, 0.96)',
+      haloB: 'rgba(247, 198, 86, 0.85)',
+      haloC: 'rgba(212, 128, 32, 0.5)',
+      ribbon: ['#fffdf0', '#ffe28a', '#e8a638'],
+      title: '鎏 金 盛 放 · 欧 皇 礼 遇 降 临',
+      prism: false
     },
     SR: {
-      core: '#fff2ff',
-      glow: '#e26eff',
-      mid: '#c43898',
-      trail: '#d95eff',
-      beam: 'rgba(226, 110, 255, 0.38)',
-      tag: '✦ 鎏金臻礼 · 紫芒星坠 ✦'
+      tint: 'rgba(176, 44, 92, 0.28)',
+      haloA: 'rgba(255, 222, 232, 0.92)',
+      haloB: 'rgba(242, 116, 156, 0.8)',
+      haloC: 'rgba(178, 56, 118, 0.45)',
+      ribbon: ['#fff5f8', '#ff99ba', '#e5b869'],
+      title: '绯 红 丝 绒 · 圣 夜 暖 礼 落 降',
+      prism: false
     },
     R: {
-      core: '#f2ffff',
-      glow: '#54e6c8',
-      mid: '#209c8c',
-      trail: '#58e8cb',
-      beam: 'rgba(92, 232, 200, 0.34)',
-      tag: '✦ 暖冬珍藏 · 极光星落 ✦'
+      tint: 'rgba(42, 146, 124, 0.24)',
+      haloA: 'rgba(232, 255, 246, 0.9)',
+      haloB: 'rgba(110, 219, 184, 0.75)',
+      haloC: 'rgba(238, 196, 118, 0.4)',
+      ribbon: ['#f4fffb', '#8ce8ca', '#f2cf84'],
+      title: '初 雪 幸 运 · 圣 诞 礼 遇 送 达',
+      prism: false
     },
     N: {
-      core: '#f5fbff',
-      glow: '#78c2ff',
-      mid: '#2c76c8',
-      trail: '#72beff',
-      beam: 'rgba(120, 194, 255, 0.32)',
-      tag: '✦ 平安礼遇 · 星辉降落 ✦'
+      tint: 'rgba(72, 112, 156, 0.22)',
+      haloA: 'rgba(240, 248, 255, 0.88)',
+      haloB: 'rgba(156, 202, 240, 0.68)',
+      haloC: 'rgba(196, 220, 240, 0.32)',
+      ribbon: ['#ffffff', '#c5e2fa', '#e8d8b8'],
+      title: '月 白 初 雪 · 冬 夜 小 确 幸',
+      prism: false
     }
   };
 
-  function lerp(a, b, t) { return a + (b - a) * t; }
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
-  function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
-  function easeOutQuart(t) { return 1 - Math.pow(1 - t, 4); }
+  function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+  function easeInOutSine(t) { return -(Math.cos(Math.PI * t) - 1) / 2; }
 
   class WishCinemaEngine {
     constructor(overlayEl, canvasEl, skipBtnEl) {
@@ -60,27 +69,26 @@
       this.running = false;
       this.rafId = null;
       this.onFinish = null;
-      this.tier = 'N';
-      this.prizeImg = null;
       this.record = null;
+      this.tier = 'N';
       this.startTime = 0;
-      this.duration = 4500;
-      this.ignitedSoundPlayed = false;
-      this.impactSoundPlayed = false;
+      this.duration = 4200;
+      this.ignitedSound = false;
+      this.impactSound = false;
 
+      // Preload real Nano Banana Parisian Conservatory plate for cinematic background zoom!
+      this.palaceBg = new Image();
+      this.palaceBg.src = './assets/bg-palace.jpg';
+
+      this.prizeImg = null;
+      this.bokehOrbs = [];
+      this.silkMotes = [];
       this.width = window.innerWidth;
       this.height = window.innerHeight;
       this.dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-      this.warpStars = [];
-      this.tailParticles = [];
-      this.burstShards = [];
-      this.lightningBolts = [];
-
       this.skipBtn.addEventListener('click', () => this.finish());
-      window.addEventListener('resize', () => {
-        if (this.running) this.resize();
-      });
+      window.addEventListener('resize', () => { if (this.running) this.resize(); });
     }
 
     resize() {
@@ -94,20 +102,21 @@
       this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     }
 
-    seedEntities() {
-      this.warpStars = [];
-      for (let i = 0; i < 230; i++) {
-        this.warpStars.push({
-          x: (Math.random() - 0.5) * 2.2,
-          y: (Math.random() - 0.5) * 2.2,
-          z: 0.1 + Math.random() * 1.4,
-          size: 0.8 + Math.random() * 2.1,
-          warm: Math.random() > 0.65
+    seedSoftParticles() {
+      this.bokehOrbs = [];
+      for (let i = 0; i < 42; i++) {
+        this.bokehOrbs.push({
+          x: Math.random() * this.width,
+          y: Math.random() * this.height,
+          r: 14 + Math.random() * 54,
+          vx: (Math.random() - 0.5) * 0.45,
+          vy: -0.25 - Math.random() * 0.65,
+          alpha: 0.05 + Math.random() * 0.14,
+          phase: Math.random() * Math.PI * 2,
+          warm: Math.random() > 0.3
         });
       }
-      this.tailParticles = [];
-      this.burstShards = [];
-      this.lightningBolts = [];
+      this.silkMotes = [];
     }
 
     play(record, onComplete) {
@@ -116,49 +125,35 @@
       this.record = record;
       this.tier = (record && record.tier) || 'N';
       this.onFinish = onComplete;
-      this.ignitedSoundPlayed = false;
-      this.impactSoundPlayed = false;
+      this.ignitedSound = false;
+      this.impactSound = false;
 
-      // Preload prize artwork for Act 4 silhouette-to-portrait starburst climax
       this.prizeImg = new Image();
       this.prizeImg.src = (record && record.prizeImage) || './assets/prize-ssr.jpg';
 
       this.resize();
-      this.seedEntities();
+      this.seedSoftParticles();
 
       this.overlay.hidden = false;
       this.overlay.classList.add('is-active');
       this.startTime = performance.now();
 
-      // Act 1 Cosmic Warp Audio Swell!
-      if (Noel.audio && Noel.audio.playWishWarpStart) {
-        Noel.audio.playWishWarpStart();
-      }
+      if (Noel.audio && Noel.audio.playWishWarpStart) Noel.audio.playWishWarpStart();
 
-      const tick = (now) => {
+      const loop = (now) => {
         if (!this.running) return;
         const elapsed = now - this.startTime;
-        const t = clamp(elapsed / this.duration, 0, 1);
-
-        this.renderFrame(elapsed, t);
-
-        if (t >= 1) {
-          this.finish();
-        } else {
-          this.rafId = requestAnimationFrame(tick);
-        }
+        this.renderFrame(elapsed);
+        if (elapsed >= this.duration) this.finish();
+        else this.rafId = requestAnimationFrame(loop);
       };
-
-      this.rafId = requestAnimationFrame(tick);
+      this.rafId = requestAnimationFrame(loop);
     }
 
     finish() {
       if (!this.running) return;
       this.running = false;
-      if (this.rafId) {
-        cancelAnimationFrame(this.rafId);
-        this.rafId = null;
-      }
+      if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = null; }
       this.overlay.classList.remove('is-active');
       this.overlay.hidden = true;
       const cb = this.onFinish;
@@ -166,417 +161,248 @@
       if (typeof cb === 'function') cb();
     }
 
-    // Bezier meteor flight path from top-left starry sky arcing dramatically to lower-right horizon
-    getMeteorPos(u) {
+    // Smooth calligraphic S-curve sweeping across the glowing Parisian glass dome
+    getCometPos(u) {
       const w = this.width;
       const h = this.height;
-      const p0 = { x: w * 0.08, y: h * 0.11 };
-      const p1 = { x: w * 0.56, y: h * 0.16 };
-      const p2 = { x: w * 0.78, y: h * 0.72 };
+      const p0 = { x: w * 0.06, y: h * 0.14 };
+      const p1 = { x: w * 0.46, y: h * 0.06 };
+      const p2 = { x: w * 0.72, y: h * 0.52 };
+      const p3 = { x: w * 0.5, y: h * 0.47 };
       const inv = 1 - u;
       return {
-        x: inv * inv * p0.x + 2 * inv * u * p1.x + u * u * p2.x,
-        y: inv * inv * p0.y + 2 * inv * u * p1.y + u * u * p2.y
+        x: inv*inv*inv*p0.x + 3*inv*inv*u*p1.x + 3*inv*u*u*p2.x + u*u*u*p3.x,
+        y: inv*inv*inv*p0.y + 3*inv*inv*u*p1.y + 3*inv*u*u*p2.y + u*u*u*p3.y
       };
     }
 
-    drawStar4(ctx, x, y, outerR, innerR, rot = 0, color = '#ffffff') {
+    drawSoftFlare(ctx, x, y, r, colorA, colorB, alpha = 1) {
       ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(rot);
-      ctx.fillStyle = color;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = alpha;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, colorA);
+      g.addColorStop(0.35, colorB);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
       ctx.beginPath();
-      for (let i = 0; i < 8; i++) {
-        const r = i % 2 === 0 ? outerR : innerR;
-        const a = (i * Math.PI) / 4;
-        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-      }
-      ctx.closePath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
 
-    renderFrame(elapsed, globalT) {
+    renderFrame(elapsed) {
       const ctx = this.ctx;
       const w = this.width;
       const h = this.height;
       const cx = w / 2;
       const cy = h / 2;
+      const mood = CINEMA_MOODS[this.tier] || CINEMA_MOODS.N;
+      const calmMood = CINEMA_MOODS.N;
 
-      const bluePal = RARITY_PALETTES.N;
-      const finalPal = RARITY_PALETTES[this.tier] || RARITY_PALETTES.N;
-      const isHighRarity = this.tier === 'SSR' || this.tier === 'SR';
-
-      // Timeline anchors (ms):
-      // 0..1050:   Act 1 - Cosmic Starfield Warp
-      // 1050..2750: Act 2 - Arcing Meteor Descent (Ignition color-shift at 1780ms!)
-      // 2750..3450: Act 3 - Supernova Impact Flash & Volumetric Light Beams
-      // 3450..4500: Act 4 - Starburst Crest & Prize Portrait Silhouette Reveal
-
-      // 1. Deep Cosmic Sky Background
-      const skyGrad = ctx.createRadialGradient(cx, cy * 0.65, 40, cx, cy, Math.max(w, h) * 0.85);
-      if (elapsed > 1780 && this.tier === 'SSR') {
-        const goldWash = clamp((elapsed - 1780) / 800, 0, 1);
-        skyGrad.addColorStop(0, `rgba(${Math.round(lerp(18, 92, goldWash))}, ${Math.round(lerp(36, 56, goldWash))}, ${Math.round(lerp(82, 18, goldWash))}, 1)`);
-        skyGrad.addColorStop(0.55, '#0b1024');
-        skyGrad.addColorStop(1, '#02040a');
-      } else if (elapsed > 1780 && this.tier === 'SR') {
-        const purpWash = clamp((elapsed - 1780) / 800, 0, 1);
-        skyGrad.addColorStop(0, `rgba(${Math.round(lerp(18, 86, purpWash))}, ${Math.round(lerp(36, 22, purpWash))}, ${Math.round(lerp(82, 92, purpWash))}, 1)`);
-        skyGrad.addColorStop(0.55, '#0c0c24');
-        skyGrad.addColorStop(1, '#02040a');
-      } else {
-        skyGrad.addColorStop(0, '#132a58');
-        skyGrad.addColorStop(0.5, '#071229');
-        skyGrad.addColorStop(1, '#02040a');
-      }
-      ctx.fillStyle = skyGrad;
+      // 1. Real Nano Banana Parisian Palace Backdrop with Slow Luxury Camera Glide!
+      ctx.fillStyle = '#050810';
       ctx.fillRect(0, 0, w, h);
 
-      // 2. Hyper-Speed Cosmic Warp Stars (strongest in Act 1, cruising in Act 2-4)
-      const warpSpeed = elapsed < 1050 ? 0.048 : elapsed < 2750 ? 0.016 : 0.008;
-      ctx.save();
-      for (let i = 0; i < this.warpStars.length; i++) {
-        const s = this.warpStars[i];
-        const prevZ = s.z;
-        s.z -= warpSpeed;
-        if (s.z <= 0.04) {
-          s.z = 1.4;
-          s.x = (Math.random() - 0.5) * 2.2;
-          s.y = (Math.random() - 0.5) * 2.2;
-          continue;
-        }
-        const sx = cx + (s.x / s.z) * w * 0.48;
-        const sy = cy + (s.y / s.z) * h * 0.48;
-        const px = cx + (s.x / prevZ) * w * 0.48;
-        const py = cy + (s.y / prevZ) * h * 0.48;
-        const alpha = clamp(1.2 - s.z, 0.1, 0.95);
+      if (this.palaceBg.complete && this.palaceBg.naturalWidth > 0) {
+        const camT = clamp(elapsed / this.duration, 0, 1);
+        const scale = 1.06 + easeInOutSine(camT) * 0.16;
+        const imgAspect = this.palaceBg.naturalWidth / this.palaceBg.naturalHeight;
+        const viewAspect = w / h;
+        let dw = w * scale;
+        let dh = h * scale;
+        if (viewAspect > imgAspect) dh = dw / imgAspect;
+        else dw = dh * imgAspect;
 
-        ctx.strokeStyle = s.warm ? `rgba(255, 236, 178, ${alpha})` : `rgba(198, 228, 255, ${alpha})`;
-        ctx.lineWidth = s.size * (1.3 - s.z * 0.5);
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(px, py);
-        ctx.lineTo(sx, sy);
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      // Dreamy backlit snow-cloud horizon along bottom (classic Genshin Wish cloud sea!)
-      const cloudGrad = ctx.createLinearGradient(0, h * 0.62, 0, h);
-      cloudGrad.addColorStop(0, 'rgba(20, 42, 82, 0)');
-      cloudGrad.addColorStop(0.55, elapsed > 1780 && this.tier === 'SSR'
-        ? 'rgba(130, 88, 28, 0.24)'
-        : elapsed > 1780 && this.tier === 'SR'
-          ? 'rgba(116, 42, 118, 0.24)'
-          : 'rgba(42, 84, 138, 0.24)');
-      cloudGrad.addColorStop(1, 'rgba(6, 12, 24, 0.88)');
-      ctx.fillStyle = cloudGrad;
-      ctx.fillRect(0, h * 0.6, w, h * 0.4);
-
-      // 3. ACT 1 (0..1050ms): Awakening North Star Constellation Beacon at Top-Left
-      if (elapsed < 1200) {
-        const p = clamp(elapsed / 1050, 0, 1);
-        const starPos = this.getMeteorPos(0);
-        const pulseR = 14 + Math.sin(p * Math.PI) * 58;
+        const panY = (0.04 - camT * 0.06) * h;
         ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        const g = ctx.createRadialGradient(starPos.x, starPos.y, 2, starPos.x, starPos.y, pulseR * 2.4);
-        g.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
-        g.addColorStop(0.4, 'rgba(128, 206, 255, 0.65)');
-        g.addColorStop(1, 'rgba(128, 206, 255, 0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(starPos.x, starPos.y, pulseR * 2.4, 0, Math.PI * 2);
-        ctx.fill();
-        this.drawStar4(ctx, starPos.x, starPos.y, pulseR * 1.4, pulseR * 0.16, p * 1.2, '#ffffff');
+        ctx.globalAlpha = 0.62;
+        ctx.drawImage(this.palaceBg, (w - dw) / 2, (h - dh) / 2 + panY, dw, dh);
         ctx.restore();
       }
 
-      // 4. ACT 2 (1050..2750ms): THE ICONIC SHOOTING STAR METEOR DESCENT + MID-FLIGHT IGNITION!!
-      if (elapsed >= 1000 && elapsed <= 2900) {
-        const u = clamp((elapsed - 1050) / 1700, 0, 1);
-        const curvedU = easeInOutCubic(u);
-        const pos = this.getMeteorPos(curvedU);
+      // Deep velvety color grade & dynamic rarity atmosphere wash
+      const washProgress = clamp((elapsed - 1450) / 900, 0, 1);
+      const vig = ctx.createRadialGradient(cx, cy * 0.85, 60, cx, cy, Math.max(w, h) * 0.78);
+      vig.addColorStop(0, washProgress > 0 ? mood.tint : 'rgba(14, 24, 46, 0.25)');
+      vig.addColorStop(1, 'rgba(3, 6, 12, 0.88)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
 
-        // Mid-flight ignition at 1780ms (u ~ 0.43): triggers dramatic BLUE -> GOLD/PURPLE reveal!
-        const ignited = elapsed >= 1780;
-        const activePal = ignited ? finalPal : bluePal;
+      // 2. Soft Out-of-Focus Candlelight Bokeh Orbs (Pure Photographic Depth!)
+      for (let i = 0; i < this.bokehOrbs.length; i++) {
+        const b = this.bokehOrbs[i];
+        b.x += b.vx;
+        b.y += b.vy;
+        b.phase += 0.025;
+        if (b.y < -b.r) b.y = h + b.r;
+        const flick = 0.6 + Math.sin(b.phase) * 0.4;
+        this.drawSoftFlare(
+          ctx, b.x, b.y, b.r,
+          b.warm ? 'rgba(255, 238, 196, 0.26)' : 'rgba(204, 232, 255, 0.22)',
+          b.warm ? 'rgba(232, 182, 92, 0.08)' : 'rgba(128, 182, 235, 0.06)',
+          b.alpha * flick * 2.2
+        );
+      }
 
-        if (ignited && !this.ignitedSoundPlayed) {
-          this.ignitedSoundPlayed = true;
-          if (Noel.audio && Noel.audio.playWishIgnition) {
-            Noel.audio.playWishIgnition(this.tier);
-          }
-          // Spawn explosive ignition ring + radial shards right around the meteor mid-air!
-          const burstCount = this.tier === 'SSR' ? 64 : this.tier === 'SR' ? 42 : 24;
-          for (let i = 0; i < burstCount; i++) {
-            const a = Math.random() * Math.PI * 2;
-            const sp = 2.5 + Math.random() * (this.tier === 'SSR' ? 11 : 7.5);
-            this.burstShards.push({
+      // 3. ACT 1 & 2 (200ms..2650ms): Silky Painterly Starlight Ribbon Descent!
+      if (elapsed >= 180 && elapsed <= 2850) {
+        const u = clamp((elapsed - 180) / 2350, 0, 1);
+        const smoothU = easeInOutSine(u);
+        const pos = this.getCometPos(smoothU);
+        const ignited = elapsed >= 1450;
+        const activeMood = ignited ? mood : calmMood;
+
+        if (ignited && !this.ignitedSound) {
+          this.ignitedSound = true;
+          const sndTier = this.tier === 'MYSTERY' ? 'SSR' : this.tier;
+          if (Noel.audio && Noel.audio.playWishIgnition) Noel.audio.playWishIgnition(sndTier);
+          // Bloom soft floating silk sparkles around ignition point
+          for (let k = 0; k < 38; k++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 1.2 + Math.random() * 5.2;
+            this.silkMotes.push({
               x: pos.x, y: pos.y,
-              vx: Math.cos(a) * sp,
-              vy: Math.sin(a) * sp,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
               life: 1,
-              size: 2 + Math.random() * 4,
-              color: i % 3 === 0 ? '#ffffff' : finalPal.glow
+              decay: 0.014 + Math.random() * 0.012,
+              r: 3 + Math.random() * 14,
+              color: mood.ribbon[k % mood.ribbon.length]
             });
           }
         }
 
-        // Emit lush plasma ribbon particles along comet path
-        const emitN = this.tier === 'SSR' && ignited ? 14 : 9;
-        for (let i = 0; i < emitN; i++) {
-          this.tailParticles.push({
-            x: pos.x + (Math.random() - 0.5) * (ignited && isHighRarity ? 26 : 14),
-            y: pos.y + (Math.random() - 0.5) * (ignited && isHighRarity ? 26 : 14),
-            vx: (Math.random() - 0.5) * 1.6 - 1.2,
-            vy: (Math.random() - 0.5) * 1.6 - 0.6,
+        // Emit soft velvety dust motes along the comet ribbon
+        for (let k = 0; k < 5; k++) {
+          this.silkMotes.push({
+            x: pos.x + (Math.random() - 0.5) * 26,
+            y: pos.y + (Math.random() - 0.5) * 26,
+            vx: (Math.random() - 0.5) * 0.8 - 0.4,
+            vy: (Math.random() - 0.5) * 0.8 - 0.3,
             life: 1,
-            decay: 0.022 + Math.random() * 0.022,
-            r: (ignited && this.tier === 'SSR' ? 5 : 3.2) + Math.random() * 9,
-            color: Math.random() > 0.35 ? activePal.glow : activePal.core,
-            star: Math.random() > 0.78
+            decay: 0.018 + Math.random() * 0.016,
+            r: 4 + Math.random() * 16,
+            color: activeMood.ribbon[Math.floor(Math.random() * activeMood.ribbon.length)]
           });
         }
 
-        // Sweeping glowing continuous plasma tail curve behind the meteor
+        // Overlapping feathered velvet light clouds along the path (NO crude hard stroke!)
+        for (let s = 24; s >= 0; s--) {
+          const tu = clamp(smoothU - s * 0.014, 0, 1);
+          const pt = this.getCometPos(tu);
+          const frac = 1 - s / 24;
+          const rad = (ignited && (this.tier === 'MYSTERY' || this.tier === 'SSR') ? 64 : 44) * frac + 8;
+          const colA = mood.prism && ignited
+            ? `hsla(${(elapsed * 0.25 + s * 14) % 360}, 95%, 80%, ${frac * 0.42})`
+            : activeMood.haloB;
+          this.drawSoftFlare(ctx, pt.x, pt.y, rad, activeMood.haloA, colA, frac * 0.38);
+        }
+
+        // Luminous Pearlescent Head + Soft Horizontal Anamorphic Optical Streak
+        const headR = ignited && (this.tier === 'MYSTERY' || this.tier === 'SSR') ? 145 : 96;
+        this.drawSoftFlare(ctx, pos.x, pos.y, headR, '#ffffff', activeMood.haloB, 0.92);
+
+        // Ultra-soft optical lens streak (feathered vertically too!)
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        const tailSteps = 26;
-        for (let k = tailSteps; k >= 1; k--) {
-          const tu = clamp(curvedU - k * 0.015, 0, 1);
-          const pA = this.getMeteorPos(tu);
-          const pB = this.getMeteorPos(clamp(curvedU - (k - 1) * 0.015, 0, 1));
-          const frac = 1 - k / tailSteps;
-          const tailW = (ignited && this.tier === 'SSR' ? 36 : ignited && this.tier === 'SR' ? 28 : 20) * frac;
-          ctx.strokeStyle = activePal.trail;
-          ctx.globalAlpha = frac * 0.55;
-          ctx.lineWidth = tailW;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(pA.x, pA.y);
-          ctx.lineTo(pB.x, pB.y);
-          ctx.stroke();
+        const streakW = ignited && (this.tier === 'MYSTERY' || this.tier === 'SSR') ? w * 0.58 : w * 0.32;
+        const lg = ctx.createLinearGradient(pos.x - streakW / 2, pos.y, pos.x + streakW / 2, pos.y);
+        lg.addColorStop(0, 'rgba(255,255,255,0)');
+        lg.addColorStop(0.5, activeMood.haloA);
+        lg.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = lg;
+        ctx.filter = 'blur(3px)';
+        ctx.fillRect(pos.x - streakW / 2, pos.y - 3, streakW, 6);
+        ctx.restore();
+      }
 
-          // White-hot inner spine
-          ctx.strokeStyle = '#ffffff';
-          ctx.globalAlpha = frac * 0.72;
-          ctx.lineWidth = tailW * 0.32;
-          ctx.beginPath();
-          ctx.moveTo(pA.x, pA.y);
-          ctx.lineTo(pB.x, pB.y);
-          ctx.stroke();
+      // Render soft silk motes
+      for (let i = this.silkMotes.length - 1; i >= 0; i--) {
+        const m = this.silkMotes[i];
+        m.x += m.vx;
+        m.y += m.vy;
+        m.vx *= 0.985;
+        m.vy *= 0.985;
+        m.life -= m.decay;
+        if (m.life <= 0) { this.silkMotes.splice(i, 1); continue; }
+        this.drawSoftFlare(ctx, m.x, m.y, m.r * m.life, '#ffffff', m.color, m.life * 0.55);
+      }
+
+      // 4. ACT 3 (2480ms..4200ms): Soft Champagne Optical Bloom → Luxury Artwork Unveiling!
+      if (elapsed >= 2480) {
+        if (!this.impactSound) {
+          this.impactSound = true;
+          const sndTier = this.tier === 'MYSTERY' ? 'SSR' : this.tier;
+          if (Noel.audio && Noel.audio.playWishImpact) Noel.audio.playWishImpact(sndTier);
         }
 
-        // For SSR: Golden crackling lightning arcs + twin orbiting starlets around the meteor head!
-        if (ignited && isHighRarity) {
-          const orbitCount = this.tier === 'SSR' ? 3 : 2;
-          for (let o = 0; o < orbitCount; o++) {
-            const ang = elapsed * 0.014 + (o * Math.PI * 2) / orbitCount;
-            const ox = pos.x + Math.cos(ang) * 44;
-            const oy = pos.y + Math.sin(ang) * 26;
-            this.drawStar4(ctx, ox, oy, 16, 3, ang, '#fff8d4');
+        const pBloom = clamp((elapsed - 2480) / 620, 0, 1);
+        const bloomAlpha = elapsed < 2760
+          ? clamp((elapsed - 2480) / 280, 0, 1) * 0.78
+          : clamp(1 - (elapsed - 2760) / 680, 0, 1) * 0.78;
+
+        // Soft diffused silk glow behind emerging prize (ZERO harsh strobe!)
+        this.drawSoftFlare(ctx, cx, cy, Math.max(w, h) * 0.62, mood.haloA, mood.haloB, bloomAlpha);
+
+        // Emerging Museum-Framed Prize Artwork with Gentle Float & Subtle Vignette
+        if (elapsed >= 2740) {
+          const pReveal = clamp((elapsed - 2740) / 760, 0, 1);
+          const eased = easeOutCubic(pReveal);
+          const cardSize = Math.min(w, h) * 0.36 * (0.82 + eased * 0.18);
+          const imgX = cx - cardSize / 2;
+          const imgY = cy - cardSize / 2 - 26 + (1 - eased) * 24;
+
+          // Soft ambient prismatic / golden halo behind artwork
+          if (mood.prism) {
+            const hue = (elapsed * 0.14) % 360;
+            this.drawSoftFlare(ctx, cx, cy - 26, cardSize * 0.95, `hsla(${hue}, 95%, 82%, 0.6)`, `hsla(${(hue + 95) % 360}, 90%, 68%, 0.25)`, eased);
+          } else {
+            this.drawSoftFlare(ctx, cx, cy - 26, cardSize * 0.9, mood.haloA, mood.haloB, eased * 0.62);
           }
-          if (this.tier === 'SSR' && Math.random() > 0.4) {
-            ctx.strokeStyle = '#fff3b8';
-            ctx.lineWidth = 2;
-            ctx.shadowColor = '#ffd559';
-            ctx.shadowBlur = 16;
-            ctx.beginPath();
-            let lx = pos.x;
-            let ly = pos.y;
-            ctx.moveTo(lx, ly);
-            for (let seg = 0; seg < 4; seg++) {
-              lx += (Math.random() - 0.5) * 70;
-              ly += (Math.random() - 0.5) * 70;
-              ctx.lineTo(lx, ly);
-            }
-            ctx.stroke();
-          }
-        }
 
-        // Blazing Meteor Head + Horizontal Anamorphic Cinema Lens Flare!
-        const headR = ignited && this.tier === 'SSR' ? 118 : ignited && this.tier === 'SR' ? 92 : 70;
-        const headGrad = ctx.createRadialGradient(pos.x, pos.y, 4, pos.x, pos.y, headR);
-        headGrad.addColorStop(0, '#ffffff');
-        headGrad.addColorStop(0.25, activePal.core);
-        headGrad.addColorStop(0.55, activePal.glow);
-        headGrad.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = headGrad;
-        ctx.beginPath();
-        ctx.arc(pos.x, pos.y, headR, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Anamorphic lens flare bar
-        const flareW = ignited && this.tier === 'SSR' ? w * 0.65 : w * 0.36;
-        const flareGrad = ctx.createLinearGradient(pos.x - flareW / 2, pos.y, pos.x + flareW / 2, pos.y);
-        flareGrad.addColorStop(0, 'rgba(255,255,255,0)');
-        flareGrad.addColorStop(0.5, activePal.core);
-        flareGrad.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = flareGrad;
-        ctx.fillRect(pos.x - flareW / 2, pos.y - 2.5, flareW, 5);
-
-        this.drawStar4(ctx, pos.x, pos.y, headR * 0.85, headR * 0.12, elapsed * 0.004, '#ffffff');
-
-        // Momentary dramatic flash right at the 1780ms rarity ignition!
-        if (elapsed >= 1780 && elapsed <= 2120) {
-          const fAlpha = (1 - (elapsed - 1780) / 340) * (this.tier === 'SSR' ? 0.68 : 0.42);
-          ctx.fillStyle = finalPal.glow;
-          ctx.globalAlpha = fAlpha;
-          ctx.fillRect(0, 0, w, h);
-        }
-
-        ctx.restore();
-      }
-
-      // Update & draw swirling plasma tail + ignition burst shards
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      for (let i = this.tailParticles.length - 1; i >= 0; i--) {
-        const p = this.tailParticles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.life -= p.decay;
-        if (p.life <= 0) { this.tailParticles.splice(i, 1); continue; }
-        ctx.globalAlpha = p.life * 0.8;
-        if (p.star) {
-          this.drawStar4(ctx, p.x, p.y, p.r * p.life * 1.4, p.r * p.life * 0.25, p.life * 3, '#ffffff');
-        } else {
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-      for (let i = this.burstShards.length - 1; i >= 0; i--) {
-        const b = this.burstShards[i];
-        b.x += b.vx;
-        b.y += b.vy;
-        b.vx *= 0.96;
-        b.vy *= 0.96;
-        b.life -= 0.025;
-        if (b.life <= 0) { this.burstShards.splice(i, 1); continue; }
-        ctx.globalAlpha = b.life;
-        this.drawStar4(ctx, b.x, b.y, b.size * 2.2 * b.life, b.size * 0.4 * b.life, b.life * 4, b.color);
-      }
-      ctx.restore();
-
-      // 5. ACT 3 (2750..3550ms): IMPACT SUPERNOVA + VOLUMETRIC RADIAL LIGHT BEAMS!
-      if (elapsed >= 2750) {
-        if (!this.impactSoundPlayed) {
-          this.impactSoundPlayed = true;
-          if (Noel.audio && Noel.audio.playWishImpact) {
-            Noel.audio.playWishImpact(this.tier);
-          }
-        }
-
-        const p3 = clamp((elapsed - 2750) / 700, 0, 1);
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-
-        // Rotating 20 volumetric light beams from center
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(elapsed * 0.0007);
-        const rayCount = 20;
-        const maxRay = Math.hypot(w, h) * 0.85;
-        for (let r = 0; r < rayCount; r++) {
-          ctx.rotate((Math.PI * 2) / rayCount);
-          const rayGrad = ctx.createLinearGradient(0, 0, 0, -maxRay);
-          rayGrad.addColorStop(0, finalPal.core);
-          rayGrad.addColorStop(0.4, finalPal.beam);
-          rayGrad.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = rayGrad;
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.lineTo(-26, -maxRay);
-          ctx.lineTo(26, -maxRay);
-          ctx.closePath();
-          ctx.fill();
-        }
-        ctx.restore();
-
-        // Expanding celestial shockwave circle
-        const ringR = easeOutQuart(p3) * Math.max(w, h) * 0.68;
-        ctx.strokeStyle = finalPal.glow;
-        ctx.globalAlpha = (1 - p3) * 0.9;
-        ctx.lineWidth = 6 * (1 - p3) + 1;
-        ctx.beginPath();
-        ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Blinding white-gold impact flash peaking at 2920ms then clearing into Act 4!
-        if (elapsed < 3450) {
-          const flashCurve = elapsed < 2920
-            ? clamp((elapsed - 2750) / 170, 0, 1)
-            : clamp(1 - (elapsed - 2920) / 530, 0, 1);
-          ctx.globalAlpha = flashCurve * 0.92;
-          ctx.fillStyle = this.tier === 'SSR' ? '#fff7dc' : '#ffffff';
-          ctx.fillRect(0, 0, w, h);
-        }
-
-        ctx.restore();
-      }
-
-      // 6. ACT 4 (3150..4500ms): ICONIC STARBURST REVEAL OF THE WON PRIZE ARTWORK!
-      if (elapsed >= 3150) {
-        const p4 = clamp((elapsed - 3150) / 700, 0, 1);
-        const scale = 0.62 + easeOutQuart(p4) * 0.38;
-        const portraitR = Math.min(w, h) * 0.18 * scale;
-
-        ctx.save();
-        // Orbiting magic astrolabe ring behind portrait
-        ctx.translate(cx, cy - 20);
-        ctx.strokeStyle = finalPal.glow;
-        ctx.globalAlpha = p4 * 0.72;
-        ctx.lineWidth = 2;
-        ctx.setLineDash([8, 8]);
-        ctx.rotate(elapsed * 0.0012);
-        ctx.beginPath();
-        ctx.arc(0, 0, portraitR + 30, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.restore();
-
-        // Circular framed Nano Banana luxury prize portrait emerging from light!
-        ctx.save();
-        ctx.globalAlpha = p4;
-        ctx.beginPath();
-        ctx.arc(cx, cy - 20, portraitR, 0, Math.PI * 2);
-        ctx.closePath();
-        ctx.fillStyle = '#071318';
-        ctx.fill();
-
-        if (this.prizeImg && this.prizeImg.complete && this.prizeImg.naturalWidth > 0) {
           ctx.save();
-          ctx.clip();
-          ctx.drawImage(this.prizeImg, cx - portraitR, cy - 20 - portraitR, portraitR * 2, portraitR * 2);
+          ctx.globalAlpha = eased;
+          const r = 24;
+          ctx.beginPath();
+          ctx.moveTo(imgX + r, imgY);
+          ctx.arcTo(imgX + cardSize, imgY, imgX + cardSize, imgY + cardSize, r);
+          ctx.arcTo(imgX + cardSize, imgY + cardSize, imgX, imgY + cardSize, r);
+          ctx.arcTo(imgX, imgY + cardSize, imgX, imgY, r);
+          ctx.arcTo(imgX, imgY, imgX + cardSize, imgY, r);
+          ctx.closePath();
+
+          if (this.prizeImg && this.prizeImg.complete && this.prizeImg.naturalWidth > 0) {
+            ctx.save();
+            ctx.clip();
+            ctx.drawImage(this.prizeImg, imgX, imgY, cardSize, cardSize);
+            ctx.restore();
+          }
+
+          // Fine silk border
+          ctx.strokeStyle = mood.prism
+            ? `hsla(${(elapsed * 0.18) % 360}, 92%, 78%, 0.9)`
+            : mood.haloA;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.restore();
+
+          // Refined Editorial Caption below emerging artwork
+          const textAlpha = clamp((elapsed - 3020) / 420, 0, 1);
+          ctx.save();
+          ctx.globalAlpha = textAlpha;
+          ctx.textAlign = 'center';
+          ctx.fillStyle = mood.haloA;
+          ctx.font = '500 15px "Noto Serif SC", "Songti SC", Georgia, serif';
+          ctx.fillText(mood.title, cx, imgY + cardSize + 36);
+
+          ctx.fillStyle = '#fff9ee';
+          ctx.shadowColor = 'rgba(0,0,0,0.8)';
+          ctx.shadowBlur = 16;
+          ctx.font = '600 32px "Noto Serif SC", "Songti SC", Georgia, serif';
+          ctx.fillText((this.record && this.record.prizeName) || '', cx, imgY + cardSize + 82);
           ctx.restore();
         }
-
-        ctx.strokeStyle = finalPal.glow;
-        ctx.shadowColor = finalPal.glow;
-        ctx.shadowBlur = 32;
-        ctx.lineWidth = 5;
-        ctx.stroke();
-        ctx.restore();
-
-        // Rarity Banner & Prize Title shimmering below portrait
-        ctx.save();
-        ctx.globalAlpha = clamp((elapsed - 3320) / 400, 0, 1);
-        ctx.textAlign = 'center';
-        ctx.fillStyle = finalPal.glow;
-        ctx.font = '700 18px "Songti SC", "STSong", Georgia, serif';
-        ctx.fillText(finalPal.tag, cx, cy + portraitR + 30);
-
-        ctx.fillStyle = '#fffaf0';
-        ctx.shadowColor = finalPal.glow;
-        ctx.shadowBlur = 22;
-        ctx.font = '700 36px "Songti SC", "STSong", Georgia, serif';
-        ctx.fillText((this.record && this.record.prizeName) || '', cx, cy + portraitR + 82);
-        ctx.restore();
       }
     }
   }

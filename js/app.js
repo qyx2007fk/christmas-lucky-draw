@@ -1,7 +1,7 @@
 /* ==========================================================================
-   MAISON NOËL · Application Controller
-   Cinematic Intro, Genshin Wish Meteor Cutscene, Same-IP Anti-Multi-Account Guard
-   & Stealth Owner Sentinel Console
+   Noël · 圣夜奇遇 Application Controller
+   Name-Only Login, Alpha-Cutout Snow Globe, Painterly Cinema,
+   Personal Red-Packet Wallet, Real-Time 欧皇/非酋 Leaderboard & Stealth Sentinel
    ========================================================================== */
 
 (function (global) {
@@ -9,10 +9,10 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     const store = Noel.store;
-    let currentMode = 'wish'; // Default: 'wish' (Genshin-style meteor wish!) | 'wheel' | 'giftbox'
     let isAnimating = false;
     let activeRevealRecord = null;
     let lastGuestSessionBackup = null;
+    let lbFilter = 'all';
     let starClickTimes = [];
 
     const el = {
@@ -25,55 +25,35 @@
       viewHall: document.getElementById('viewHall'),
       viewAdmin: document.getElementById('viewAdmin'),
 
+      loginGlobeCanvas: document.getElementById('loginGlobeCanvas'),
+      hallGlobeCanvas: document.getElementById('hallGlobeCanvas'),
       loginCountdownLabel: document.getElementById('loginCountdownLabel'),
       loginCountdownTime: document.getElementById('loginCountdownTime'),
       guestLoginForm: document.getElementById('guestLoginForm'),
       inputGuestName: document.getElementById('inputGuestName'),
-      inputGuestAccount: document.getElementById('inputGuestAccount'),
       guestLoginError: document.getElementById('guestLoginError'),
 
-      guestTicketPill: document.getElementById('guestTicketPill'),
-      ticketDot: document.getElementById('ticketDot'),
-      ticketGuestName: document.getElementById('ticketGuestName'),
-      ticketChanceStatus: document.getElementById('ticketChanceStatus'),
+      navGuestName: document.getElementById('navGuestName'),
+      btnOpenWallet: document.getElementById('btnOpenWallet'),
+      walletBadgeDot: document.getElementById('walletBadgeDot'),
+      btnJumpLeaderboard: document.getElementById('btnJumpLeaderboard'),
       btnMusic: document.getElementById('btnMusic'),
       musicLabel: document.getElementById('musicLabel'),
-      btnSfx: document.getElementById('btnSfx'),
       btnSwitchAccount: document.getElementById('btnSwitchAccount'),
 
       hallCountdownLine: document.getElementById('hallCountdownLine'),
-      tabWish: document.getElementById('tabWish'),
-      tabWheel: document.getElementById('tabWheel'),
-      tabGiftbox: document.getElementById('tabGiftbox'),
-      panelWish: document.getElementById('panelWish'),
-      panelWheel: document.getElementById('panelWheel'),
-      panelGiftbox: document.getElementById('panelGiftbox'),
-
-      wishAltarStage: document.getElementById('wishAltarStage'),
       wishCoreBtn: document.getElementById('wishCoreBtn'),
-      wishCoreLabel: document.getElementById('wishCoreLabel'),
-      celestialWheelStage: document.getElementById('celestialWheelStage'),
-      wheelCanvas: document.getElementById('wheelCanvas'),
-      wheelCenterBtn: document.getElementById('wheelCenterBtn'),
-      wheelCenterLabel: document.getElementById('wheelCenterLabel'),
-      giftboxGrid: document.getElementById('giftboxGrid'),
-      vaultGuideText: document.getElementById('vaultGuideText'),
-
       ctaReadyBox: document.getElementById('ctaReadyBox'),
       btnDrawPrimary: document.getElementById('btnDrawPrimary'),
-      ctaIpStatusCaption: document.getElementById('ctaIpStatusCaption'),
-      ctaIpBlockedBox: document.getElementById('ctaIpBlockedBox'),
-      ipBlockedReasonText: document.getElementById('ipBlockedReasonText'),
       ctaClaimedBox: document.getElementById('ctaClaimedBox'),
       claimedPrizeThumb: document.getElementById('claimedPrizeThumb'),
-      claimedTierBadge: document.getElementById('claimedTierBadge'),
       claimedPrizeName: document.getElementById('claimedPrizeName'),
-      claimedSerial: document.getElementById('claimedSerial'),
-      btnViewMyCert: document.getElementById('btnViewMyCert'),
-      btnDownloadMyCert: document.getElementById('btnDownloadMyCert'),
+      claimedRankTag: document.getElementById('claimedRankTag'),
+      btnOpenWalletFromBar: document.getElementById('btnOpenWalletFromBar'),
 
-      lookbookSummaryMeta: document.getElementById('lookbookSummaryMeta'),
       lookbookGrid: document.getElementById('lookbookGrid'),
+      leaderboardSection: document.getElementById('leaderboardSection'),
+      liveLeaderboardList: document.getElementById('liveLeaderboardList'),
 
       btnBackToHall: document.getElementById('btnBackToHall'),
       btnAdminLogout: document.getElementById('btnAdminLogout'),
@@ -85,16 +65,22 @@
       revealModal: document.getElementById('revealModal'),
       btnCloseReveal: document.getElementById('btnCloseReveal'),
       btnDoneReveal: document.getElementById('btnDoneReveal'),
+      btnGoToWallet: document.getElementById('btnGoToWallet'),
+      btnDownloadCard: document.getElementById('btnDownloadCard'),
       foilCard: document.getElementById('foilCard'),
       revealTierPill: document.getElementById('revealTierPill'),
-      revealSerial: document.getElementById('revealSerial'),
+      revealRankPill: document.getElementById('revealRankPill'),
       revealPrizeImg: document.getElementById('revealPrizeImg'),
       revealWinnerLine: document.getElementById('revealWinnerLine'),
       revealTitle: document.getElementById('revealTitle'),
       revealDesc: document.getElementById('revealDesc'),
+      revealClaimNote: document.getElementById('revealClaimNote'),
       revealFortune: document.getElementById('revealFortune'),
-      btnDownloadCard: document.getElementById('btnDownloadCard'),
-      btnCopyResult: document.getElementById('btnCopyResult'),
+
+      walletModal: document.getElementById('walletModal'),
+      btnCloseWallet: document.getElementById('btnCloseWallet'),
+      walletOwnerLine: document.getElementById('walletOwnerLine'),
+      walletBody: document.getElementById('walletBody'),
 
       sentinelGateModal: document.getElementById('sentinelGateModal'),
       btnCloseSentinelGate: document.getElementById('btnCloseSentinelGate'),
@@ -116,24 +102,67 @@
       el.wishCinemaCanvas,
       el.btnSkipWish
     );
-    const wheel = new Noel.GildedWheel(el.wheelCanvas);
-    const giftWall = new Noel.GiftBoxWall(el.giftboxGrid, (slotIdx) => {
-      if (isAnimating) return;
-      executeCeremonyDraw({ giftSlot: slotIdx });
-    });
-
     const sentinelMonitor = new Noel.SentinelMonitor(el.viewAdmin, { toast: showToast });
     sentinelMonitor.bindEvents();
 
     Noel.audio.setSfxEnabled(store.db.sfxEnabled !== false);
 
-    // Refresh IP banner as soon as public IP resolves
+    // -----------------------------------------------------------------------
+    // Render Seamless Alpha-Cutout Crystal Snow Globe (Zero heavy circle frame!)
+    // -----------------------------------------------------------------------
+    function renderCutoutSnowGlobe() {
+      const img = new Image();
+      img.onload = () => {
+        [el.loginGlobeCanvas, el.hallGlobeCanvas].forEach((canvas) => {
+          if (!canvas) return;
+          const w = canvas.width;
+          const h = canvas.height;
+          const ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+
+          try {
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const d = imgData.data;
+            const cx = w * 0.5;
+            const cy = h * 0.5;
+            for (let y = 0; y < h; y++) {
+              const dy = (y - cy) / (h * 0.48);
+              for (let x = 0; x < w; x++) {
+                const dx = (x - cx) / (w * 0.48);
+                const dist = Math.hypot(dx, dy);
+                const idx = (y * w + x) * 4;
+                const r = d[idx], g = d[idx + 1], b = d[idx + 2];
+                // Key out deep dark midnight-emerald studio backdrop (#071819) cleanly!
+                const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                const isBackdrop = lum < 28 && r < 22 && g < 36 && b < 38;
+                let alpha = 255;
+                if (isBackdrop) {
+                  alpha = 0;
+                } else if (lum < 44 && dist > 0.72) {
+                  alpha = Math.round(((lum - 24) / 20) * 255);
+                }
+                if (dist > 0.88) {
+                  alpha = Math.round(alpha * Math.max(0, 1 - (dist - 0.88) / 0.12));
+                }
+                d[idx + 3] = Math.max(0, Math.min(255, alpha));
+              }
+            }
+            ctx.putImageData(imgData, 0, 0);
+          } catch (e) {}
+        });
+      };
+      img.src = './assets/login-emblem.jpg';
+    }
+    renderCutoutSnowGlobe();
+
+    // Refresh silently when geo/IP finishes resolving in background
     Noel.ipGuard.ensureReady().then(() => {
       if (!isAnimating) syncView();
     });
 
     // -----------------------------------------------------------------------
-    // 1. Cinematic Opening Curtain Sequence
+    // Opening Curtain Sequence
     // -----------------------------------------------------------------------
     let introFinished = false;
     function finishIntro(instant = false) {
@@ -141,27 +170,21 @@
       introFinished = true;
       if (instant) {
         el.introOverlay.classList.add('is-parting', 'is-done');
-        setTimeout(() => { el.introOverlay.hidden = true; }, 350);
+        setTimeout(() => { el.introOverlay.hidden = true; }, 300);
       } else {
         el.introOverlay.classList.add('is-parting');
-        atmosphere.spawnShockwave(window.innerWidth / 2, window.innerHeight / 2, '#f7d179', 520);
         setTimeout(() => {
           el.introOverlay.classList.add('is-done');
           setTimeout(() => { el.introOverlay.hidden = true; }, 850);
-        }, 1250);
+        }, 1150);
       }
-      // Fly our exquisite Nano Banana Santa Sleigh smoothly across the dome after curtains open!
-      setTimeout(() => atmosphere.summonSleigh(false), 2600);
+      setTimeout(() => atmosphere.summonSleigh(false), 2400);
     }
 
     function runOpeningIntro() {
-      if (isSentinelHash()) {
-        finishIntro(true);
-        return;
-      }
-      setTimeout(() => finishIntro(false), 1850);
+      if (isSentinelHash()) { finishIntro(true); return; }
+      setTimeout(() => finishIntro(false), 1650);
     }
-
     el.btnSkipIntro.addEventListener('click', () => finishIntro(true));
 
     // -----------------------------------------------------------------------
@@ -207,7 +230,7 @@
     }
 
     // -----------------------------------------------------------------------
-    // Stealth Owner Sentinel Trigger (#sentinel / ?console=owner / 5x Star / Ctrl+Shift+M)
+    // Stealth Owner Sentinel Trigger (#sentinel / 5x North Star / Ctrl+Shift+M)
     // -----------------------------------------------------------------------
     function isSentinelHash() {
       const h = (window.location.hash || '').toLowerCase();
@@ -216,10 +239,7 @@
     }
 
     function openSentinelGate() {
-      if (store.session && store.session.role === 'owner') {
-        syncView();
-        return;
-      }
+      if (store.session && store.session.role === 'owner') { syncView(); return; }
       el.sentinelMasterKeyInput.value = '';
       el.sentinelGateError.hidden = true;
       el.sentinelGateModal.hidden = false;
@@ -234,27 +254,21 @@
     }
 
     window.addEventListener('hashchange', () => {
-      if (isSentinelHash()) {
-        finishIntro(true);
-        openSentinelGate();
-      }
+      if (isSentinelHash()) { finishIntro(true); openSentinelGate(); }
     });
 
     // -----------------------------------------------------------------------
-    // Live Christmas Eve Countdown
+    // Countdown
     // -----------------------------------------------------------------------
     function updateCountdown() {
       const now = new Date();
-      const y = now.getFullYear();
-      const m = now.getMonth();
-      const d = now.getDate();
-
+      const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
       let label = '平安夜 · 距圣诞钟声';
       let timeStr = '';
 
       if (m === 11 && d === 25) {
         label = '圣诞快乐 · Merry Christmas';
-        timeStr = '奇迹盛典进行中';
+        timeStr = '星夜礼遇进行中';
       } else {
         let target = new Date(y, 11, 25, 0, 0, 0);
         if (now >= target) target = new Date(y + 1, 11, 25, 0, 0, 0);
@@ -264,21 +278,17 @@
         const mins = Math.floor((diff % 3600000) / 60000);
         const secs = Math.floor((diff % 60000) / 1000);
         const pad = (n) => String(n).padStart(2, '0');
-        if (days === 0) {
-          timeStr = `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
-        } else {
-          label = '距下个圣诞节';
-          timeStr = `${days}天 ${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
-        }
+        if (days === 0) timeStr = `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+        else { label = '距圣诞钟声'; timeStr = `${days}天 ${pad(hrs)}:${pad(mins)}:${pad(secs)}`; }
       }
 
       el.loginCountdownLabel.textContent = label;
       el.loginCountdownTime.textContent = timeStr;
-      el.hallCountdownLine.textContent = `${label} ${timeStr} · 同一 IP 与账号严格限抽 1 次`;
+      el.hallCountdownLine.textContent = `${label} ${timeStr}`;
     }
 
     // -----------------------------------------------------------------------
-    // View Router
+    // View Router & Rendering
     // -----------------------------------------------------------------------
     function syncView() {
       const session = store.session;
@@ -300,10 +310,7 @@
       }
 
       const user = store.getCurrentUser();
-      if (!user) {
-        store.logout();
-        return;
-      }
+      if (!user) { store.logout(); return; }
 
       sentinelMonitor.stopClock();
       el.viewLogin.hidden = true;
@@ -313,232 +320,256 @@
     }
 
     function syncAudioUI() {
-      const sfxOn = store.db.sfxEnabled !== false;
-      el.btnSfx.classList.toggle('active-on', sfxOn);
       const musicOn = Noel.audio.musicPlaying;
       el.btnMusic.classList.toggle('active-on', musicOn);
       el.musicLabel.textContent = musicOn ? '演奏中' : '八音盒';
     }
 
-    function syncStageMode() {
-      const isWish = currentMode === 'wish';
-      const isWheel = currentMode === 'wheel';
-      const isBox = currentMode === 'giftbox';
-
-      el.tabWish.classList.toggle('active', isWish);
-      el.tabWish.setAttribute('aria-selected', String(isWish));
-      el.tabWheel.classList.toggle('active', isWheel);
-      el.tabWheel.setAttribute('aria-selected', String(isWheel));
-      el.tabGiftbox.classList.toggle('active', isBox);
-      el.tabGiftbox.setAttribute('aria-selected', String(isBox));
-
-      el.panelWish.classList.toggle('active', isWish);
-      el.panelWheel.classList.toggle('active', isWheel);
-      el.panelGiftbox.classList.toggle('active', isBox);
-    }
-
     function renderHallState(user) {
-      const existingDraw = store.getUserDraw(user.account);
-      const hasDrawn = !!user.hasDrawn;
-      const net = Noel.ipGuard.info;
-      const ipCollision = !hasDrawn ? store.checkIpCollisionForAccount(user.account, net) : null;
-      const isBlocked = hasDrawn || Boolean(ipCollision);
+      const exhausted = store.hasGuestExhaustedChance();
+      const effectiveDraw = store.getEffectiveDrawForCurrentUser();
 
-      el.ticketGuestName.textContent = user.displayName;
-      el.ticketDot.classList.toggle('used', isBlocked);
-      el.ticketChanceStatus.textContent = hasDrawn
-        ? '已启封 · 查看我的凭证'
-        : ipCollision
-          ? '同 IP 已参与 · 资格受限'
-          : '剩余 1 次圣夜祈愿';
+      el.navGuestName.textContent = user.displayName;
+      el.walletBadgeDot.hidden = !effectiveDraw;
+      el.wishCoreBtn.disabled = isAnimating || exhausted;
+      el.btnDrawPrimary.disabled = isAnimating || exhausted;
 
-      const eligible = store.getEligiblePrizes();
-      if (!isAnimating) {
-        wheel.setPrizes(eligible.length > 0 ? eligible : store.db.prizes);
+      el.ctaReadyBox.hidden = exhausted;
+      el.ctaClaimedBox.hidden = !exhausted;
+
+      if (exhausted && effectiveDraw) {
+        const tier = Noel.TIERS[effectiveDraw.tier] || Noel.TIERS.N;
+        el.claimedPrizeThumb.src = effectiveDraw.prizeImage;
+        el.claimedPrizeName.textContent = effectiveDraw.prizeName;
+        if (tier.rankTag) {
+          el.claimedRankTag.className = `rank-pill ${tier.rankClass}`;
+          el.claimedRankTag.textContent = tier.isEmperor ? `👑 ${tier.rankTag}` : `🪵 ${tier.rankTag}`;
+          el.claimedRankTag.hidden = false;
+        } else {
+          el.claimedRankTag.hidden = true;
+        }
+      } else if (exhausted) {
+        el.claimedPrizeName.textContent = '圣诞礼遇已开启';
+        el.claimedRankTag.hidden = true;
       }
 
-      el.wishCoreBtn.disabled = isAnimating || isBlocked;
-      el.wishCoreLabel.textContent = hasDrawn ? '已祈愿' : ipCollision ? 'IP已锁' : '点击祈愿';
-
-      el.wheelCenterBtn.disabled = isAnimating || isBlocked;
-      el.wheelCenterLabel.textContent = hasDrawn ? '已启' : ipCollision ? '锁定' : '启封';
-      el.btnDrawPrimary.disabled = isAnimating || isBlocked;
-
-      if (!isAnimating) {
-        giftWall.renderFreshBoxes();
-        giftWall.setLocked(isBlocked, existingDraw);
-      }
-
-      el.vaultGuideText.textContent = hasDrawn
-        ? '您已完成本次圣夜专属礼匣启封，下方可随时重温及保存高清鎏金凭证。'
-        : ipCollision
-          ? '当前网络 IP 已完成过本次圣诞祈愿，同一 IP 无法重复启封。'
-          : '六尊圣夜丝绒秘匣悬浮待启：轻触其一即刻召唤圣夜流星并揭晓典藏礼遇。';
-
-      // Show exact state footer: Ready vs IP Blocked vs Claimed Trophy
-      el.ctaReadyBox.hidden = isBlocked;
-      el.ctaIpBlockedBox.hidden = !ipCollision || hasDrawn;
-      el.ctaClaimedBox.hidden = !hasDrawn;
-
-      if (net.ready) {
-        el.ctaIpStatusCaption.textContent = `当前核验 IP：${net.ipMasked}${net.location ? ' · ' + net.location : ''} · 同一 IP 严格限抽 1 次`;
-      }
-
-      if (ipCollision && !hasDrawn) {
-        const who = ipCollision.lock?.displayName || '其他贵宾';
-        const tag = ipCollision.type === 'IP' ? `网络 IP (${net.ipMasked})` : '本机设备指纹';
-        el.ipBlockedReasonText.textContent = `检测到当前${tag}已由账号「${who}」完成过本次圣诞祈愿，为防止一人多号刷奖，同一 IP 严格仅限抽取 1 次。`;
-      }
-
-      if (hasDrawn && existingDraw) {
-        const tier = Noel.TIERS[existingDraw.tier] || Noel.TIERS.N;
-        el.claimedPrizeThumb.src = existingDraw.prizeImage;
-        el.claimedTierBadge.className = `tier-badge ${tier.badgeClass}`;
-        el.claimedTierBadge.textContent = tier.short;
-        el.claimedPrizeName.textContent = existingDraw.prizeName;
-        el.claimedSerial.textContent = existingDraw.serial;
-      }
-
-      renderLookbookGallery();
+      renderPrizeShowcase();
+      renderLiveLeaderboard();
       syncAudioUI();
-      syncStageMode();
     }
 
-    function renderLookbookGallery() {
+    function renderPrizeShowcase() {
       const prizes = store.db.prizes;
       const eligible = store.getEligiblePrizes();
-      const totalWeight = eligible.reduce((s, p) => s + Math.max(0, Number(p.weight) || 0), 0);
+      const totalW = eligible.reduce((s, p) => s + Math.max(0, Number(p.weight) || 0), 0);
 
-      el.lookbookSummaryMeta.textContent = `八款高定圣夜典藏臻礼 · 实时概率与库存透明公示`;
-
-      el.lookbookGrid.innerHTML = '';
-      prizes.forEach((p) => {
+      el.lookbookGrid.innerHTML = prizes.map((p) => {
         const tier = Noel.TIERS[p.tier] || Noel.TIERS.N;
         const depleted = store.db.consumeStock && p.stock === 0;
-        const prob = !depleted && totalWeight > 0
-          ? ((Math.max(0, Number(p.weight) || 0) / totalWeight) * 100).toFixed(1)
-          : '0.0';
-        const stockStr = store.db.consumeStock
-          ? (p.stock < 0 ? '礼遇不限量' : p.stock === 0 ? '已全部派发' : `珍藏余 ${p.stock} 份`)
-          : '礼遇不限量';
+        const prob = !depleted && totalW > 0 ? ((Math.max(0, Number(p.weight) || 0) / totalW) * 100).toFixed(1) : '0.0';
+        const stockText = p.tier === 'MYSTERY'
+          ? (depleted ? '已被欧皇领走' : '全场仅 1 份')
+          : store.db.consumeStock
+            ? (p.stock < 0 ? '不限量' : p.stock === 0 ? '已领完' : `余 ${p.stock} 份`)
+            : '不限量';
 
-        const card = document.createElement('article');
-        card.className = `exhibit-card${p.tier === 'SSR' ? ' is-ssr' : ''}${depleted ? ' depleted' : ''}`;
-        card.innerHTML = `
-          <div class="exhibit-art">
-            <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy" />
-            <span class="tier-badge ${tier.badgeClass} exhibit-badge">${tier.short}</span>
-            <span class="exhibit-prob">${prob}%</span>
+        const rankHtml = tier.rankTag
+          ? `<span class="rank-pill ${tier.rankClass}">${tier.isEmperor ? '👑 ' + tier.rankTag : '🪵 ' + tier.rankTag}</span>`
+          : (p.kind === 'redpacket' ? `<span class="rank-pill" style="background:rgba(245,226,194,0.14);color:#f5e2c2;">🧧 入卡包</span>` : '');
+
+        return `
+          <article class="prize-boutique-card${p.tier === 'MYSTERY' ? ' is-mystery' : p.tier === 'SSR' ? ' is-ssr' : ''}${depleted ? ' depleted' : ''}">
+            <div class="prize-art-wrap">
+              <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy" />
+              <div class="prize-top-tags">
+                <span class="tier-badge ${tier.badgeClass}">${tier.short}</span>
+                ${rankHtml}
+              </div>
+            </div>
+            <div class="prize-card-body">
+              <div class="prize-card-title">${escapeHtml(p.name)}</div>
+              <div class="prize-card-desc">${escapeHtml(p.desc)}</div>
+              <div class="prize-card-foot">
+                <span>概率 ${prob}%</span>
+                <span>${stockText}</span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderLiveLeaderboard() {
+      const draws = store.db.draws || [];
+      const filtered = draws.filter((d) => {
+        if (lbFilter === 'emperor') return d.tier === 'MYSTERY' || d.tier === 'SSR';
+        if (lbFilter === 'feiqiu') return d.tier === 'N';
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        const emptyText = lbFilter === 'emperor'
+          ? '欧皇席位虚位以待，谁将摘走唯一神秘大奖或 30 元红包？'
+          : lbFilter === 'feiqiu'
+            ? '暂时还没有人喜提滚木，欧气满满！'
+            : '夜雪初降，静候今晚第一位开启圣诞礼遇的贵宾…';
+        el.liveLeaderboardList.innerHTML = `<div class="lb-empty">${emptyText}</div>`;
+        return;
+      }
+
+      el.liveLeaderboardList.innerHTML = filtered.slice(0, 24).map((d) => {
+        const tier = Noel.TIERS[d.tier] || Noel.TIERS.N;
+        const rankPill = tier.rankTag
+          ? `<span class="rank-pill ${tier.rankClass}">${tier.isEmperor ? '👑 ' + tier.rankTag : '🪵 ' + tier.rankTag}</span>`
+          : `<span class="tier-badge ${tier.badgeClass}">${tier.short}</span>`;
+
+        return `
+          <div class="lb-item${d.tier === 'MYSTERY' ? ' is-mystery' : d.tier === 'SSR' ? ' is-ssr' : ''}">
+            <img src="${escapeHtml(d.prizeImage)}" alt="" class="lb-thumb" />
+            <div class="lb-body">
+              <div class="lb-top-line">
+                <span class="lb-name">${escapeHtml(d.displayName)}</span>
+                ${rankPill}
+              </div>
+              <div class="lb-prize">抽中 <strong>${escapeHtml(d.prizeName)}</strong></div>
+            </div>
+            <span class="lb-time">${escapeHtml(d.timeStr.slice(11, 16))}</span>
           </div>
-          <div class="exhibit-body">
-            <div class="exhibit-name">${escapeHtml(p.name)}</div>
-            <div class="exhibit-desc">${escapeHtml(p.desc || '')}</div>
-            <div class="exhibit-foot">
-              <span>${tier.label.split('·')[1] || tier.short}</span>
-              <span>${stockStr}</span>
+        `;
+      }).join('');
+    }
+
+    // -----------------------------------------------------------------------
+    // Personal Card Wallet (个人卡包)
+    // -----------------------------------------------------------------------
+    function openWalletModal() {
+      const user = store.getCurrentUser();
+      const draw = store.getEffectiveDrawForCurrentUser();
+      el.walletOwnerLine.textContent = user ? `持卡贵宾：${user.displayName}` : '我的圣诞卡包';
+
+      if (!draw) {
+        el.walletBody.innerHTML = `
+          <div class="wallet-empty">
+            卡包暂为空空如也 ✨<br />
+            回到圣夜舞台开启你的专属礼遇，抽中的圣诞红包与神秘大奖都会自动存入这里。
+          </div>
+        `;
+      } else {
+        const tier = Noel.TIERS[draw.tier] || Noel.TIERS.N;
+        const isRedPacket = draw.kind === 'redpacket';
+        const isMystery = draw.tier === 'MYSTERY';
+        const isLog = draw.tier === 'N';
+
+        const amountHeading = isRedPacket
+          ? `¥ ${Number(draw.amount).toFixed(2)}`
+          : isMystery
+            ? 'MYSTERY GIFT'
+            : '滚木一枚';
+
+        const rankTag = tier.rankTag
+          ? `<span class="rank-pill ${tier.rankClass}">${tier.isEmperor ? '👑 ' + tier.rankTag : '🪵 ' + tier.rankTag}</span>`
+          : `<span class="tier-badge ${tier.badgeClass}">${tier.short}</span>`;
+
+        el.walletBody.innerHTML = `
+          <div class="wallet-voucher${isMystery ? ' is-mystery' : isLog ? ' is-log' : ''}">
+            <div class="voucher-top">
+              <img src="${escapeHtml(draw.prizeImage)}" alt="${escapeHtml(draw.prizeName)}" class="voucher-img" />
+              <div class="voucher-meta">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                  <span class="tier-badge ${tier.badgeClass}">${tier.short}</span>
+                  ${rankTag}
+                </div>
+                <div class="voucher-amount">${amountHeading}</div>
+                <div class="voucher-title">${escapeHtml(draw.prizeName)}</div>
+                <div class="voucher-serial">编号 ${escapeHtml(draw.serial)} · ${escapeHtml(draw.timeStr)}</div>
+              </div>
+            </div>
+
+            <div class="voucher-remark-box">
+              <strong>领取备注：</strong>${escapeHtml(draw.claimNote || '请截图此卡包凭证，向我本人联系领取')}
+            </div>
+
+            <div class="voucher-actions">
+              <button type="button" class="btn-champagne-pill btn-sm" id="btnWalletSavePng">保存高清卡券海报</button>
+              <button type="button" class="btn-outline-silk" id="btnWalletCopyCode">复制领奖凭证</button>
             </div>
           </div>
         `;
 
-        card.addEventListener('pointermove', (e) => {
-          const rect = card.getBoundingClientRect();
-          const x = (e.clientX - rect.left) / rect.width - 0.5;
-          const y = (e.clientY - rect.top) / rect.height - 0.5;
-          card.style.transform = `perspective(800px) translateY(-6px) rotateX(${(-y * 9).toFixed(2)}deg) rotateY(${(x * 9).toFixed(2)}deg)`;
+        el.walletBody.querySelector('#btnWalletSavePng')?.addEventListener('click', () => {
+          store.recordCardDownload(draw);
+          Noel.exportWinnerCardPng(draw);
+          showToast('正在保存你的专属圣诞卡包海报…');
         });
-        card.addEventListener('pointerleave', () => { card.style.transform = ''; });
+        el.walletBody.querySelector('#btnWalletCopyCode')?.addEventListener('click', () => {
+          const msg = `✦ 圣夜奇遇卡包领奖凭证 ✦\n姓名：${draw.displayName}\n礼遇：${draw.prizeName}${draw.amount > 0 ? ' (¥' + Number(draw.amount).toFixed(2) + ')' : ''}\n编号：${draw.serial}\n时间：${draw.timeStr}\n备注：向我本人联系领取`;
+          copyText(msg, '领奖凭证已复制，可直接发送给我领取');
+        });
+      }
 
-        el.lookbookGrid.appendChild(card);
-      });
+      el.walletModal.hidden = false;
     }
 
+    function closeWalletModal() { el.walletModal.hidden = true; }
+
     // -----------------------------------------------------------------------
-    // Genshin-Style Meteor Wish Draw Ceremony + Strict IP & Account Lock
+    // Draw Flow & Painterly Cinema Reveal
     // -----------------------------------------------------------------------
-    async function executeCeremonyDraw(options = {}) {
+    async function executeCeremonyDraw() {
       if (isAnimating) return;
 
-      const result = await store.executeDrawForCurrentUser(currentMode);
+      const result = await store.executeDrawForCurrentUser();
       if (!result.ok) {
-        showToast(result.error || '无法执行祈愿');
-        if (result.existingDraw) openRevealModal(result.existingDraw, false);
+        showToast(result.error || '今夜礼遇已开启');
+        if (result.existingDraw) openWalletModal();
         syncView();
         return;
       }
 
       isAnimating = true;
       el.wishCoreBtn.disabled = true;
-      el.wheelCenterBtn.disabled = true;
       el.btnDrawPrimary.disabled = true;
 
-      const { chosen, record, wheelSnapshot } = result;
-
-      const finishToRevealModal = () => {
+      const { record } = result;
+      wishCinema.play(record, () => {
         isAnimating = false;
-        atmosphere.setVortex(false);
-        el.celestialWheelStage.classList.remove('is-charging');
         syncView();
         openRevealModal(record, true);
-      };
-
-      const launchWishCutscene = () => {
-        wishCinema.play(record, () => finishToRevealModal());
-      };
-
-      if (currentMode === 'wish') {
-        // Immediate Genshin Impact-style fullscreen meteor wish cutscene!
-        atmosphere.spawnShockwave(window.innerWidth / 2, window.innerHeight * 0.45, '#78c2ff', 480);
-        setTimeout(launchWishCutscene, 140);
-      } else if (currentMode === 'wheel') {
-        // Brief gilded wheel acceleration + golden vortex -> explodes into Genshin meteor cutscene!
-        const stageRect = el.celestialWheelStage.getBoundingClientRect();
-        atmosphere.setVortex(
-          true,
-          stageRect.width > 0 ? stageRect.left + stageRect.width / 2 : window.innerWidth / 2,
-          stageRect.height > 0 ? stageRect.top + stageRect.height / 2 : window.innerHeight * 0.45
-        );
-        el.celestialWheelStage.classList.add('is-charging');
-        wheel.setPrizes(wheelSnapshot);
-        const idx = Math.max(0, wheelSnapshot.findIndex((p) => p.id === chosen.id));
-        wheel.spinTo(idx, () => {
-          atmosphere.setVortex(false);
-          el.celestialWheelStage.classList.remove('is-charging');
-          launchWishCutscene();
-        });
-      } else if (typeof options.giftSlot === 'number') {
-        giftWall.openSlot(options.giftSlot, record, () => launchWishCutscene());
-      } else {
-        giftWall.runSpotlightDraw(record, () => launchWishCutscene());
-      }
+      });
     }
 
-    // -----------------------------------------------------------------------
-    // Grand Reveal Ceremony Modal
-    // -----------------------------------------------------------------------
-    function openRevealModal(record, withFireworks = true) {
+    function openRevealModal(record, withCelebration = true) {
       activeRevealRecord = record;
       const tier = Noel.TIERS[record.tier] || Noel.TIERS.N;
 
-      el.foilCard.classList.remove('is-ssr', 'is-sr');
-      if (record.tier === 'SSR') el.foilCard.classList.add('is-ssr');
-      if (record.tier === 'SR') el.foilCard.classList.add('is-sr');
+      el.foilCard.classList.remove('is-mystery', 'is-ssr');
+      if (record.tier === 'MYSTERY') el.foilCard.classList.add('is-mystery');
+      else if (record.tier === 'SSR') el.foilCard.classList.add('is-ssr');
       el.foilCard.style.transform = '';
 
       el.revealTierPill.className = `tier-pill ${tier.badgeClass}`;
       el.revealTierPill.textContent = tier.label;
-      el.revealSerial.textContent = record.serial;
-      el.revealPrizeImg.src = record.prizeImage || './assets/prize-ssr.jpg';
-      el.revealPrizeImg.alt = record.prizeName;
-      el.revealWinnerLine.textContent = `谨呈贵宾 · ${record.displayName}`;
+
+      if (tier.rankTag) {
+        el.revealRankPill.className = `rank-pill ${tier.rankClass}`;
+        el.revealRankPill.textContent = tier.isEmperor ? `👑 ${tier.rankTag}` : `🪵 ${tier.rankTag}`;
+        el.revealRankPill.hidden = false;
+      } else {
+        el.revealRankPill.hidden = true;
+      }
+
+      el.revealPrizeImg.src = record.prizeImage;
+      el.revealWinnerLine.textContent = `致 · ${record.displayName}`;
       el.revealTitle.textContent = record.prizeName;
-      el.revealDesc.textContent = record.desc || '愿这份圣诞典藏礼遇伴你度过璀璨冬夜';
+      el.revealDesc.textContent = record.desc;
+      el.revealClaimNote.textContent = record.claimNote;
       el.revealFortune.textContent = `「${record.fortune}」`;
 
       el.revealModal.hidden = false;
 
-      if (withFireworks) {
-        atmosphere.burstCelebration(record.tier);
-        if (record.tier === 'SSR') atmosphere.summonSleigh(false);
+      if (withCelebration) {
+        atmosphere.burstCelebration(record.tier === 'MYSTERY' ? 'SSR' : record.tier);
+        if (record.tier === 'MYSTERY' || record.tier === 'SSR') atmosphere.summonSleigh(false);
       }
     }
 
@@ -548,7 +579,7 @@
       const rect = el.foilCard.getBoundingClientRect();
       const x = (e.clientX - rect.left) / rect.width - 0.5;
       const y = (e.clientY - rect.top) / rect.height - 0.5;
-      el.foilCard.style.transform = `perspective(950px) rotateX(${(-y * 10).toFixed(2)}deg) rotateY(${(x * 12).toFixed(2)}deg)`;
+      el.foilCard.style.transform = `perspective(900px) rotateX(${(-y * 8).toFixed(2)}deg) rotateY(${(x * 10).toFixed(2)}deg)`;
     });
     el.foilCard.addEventListener('pointerleave', () => { el.foilCard.style.transform = ''; });
 
@@ -557,54 +588,38 @@
     // -----------------------------------------------------------------------
     el.guestLoginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const res = await store.loginGuest(el.inputGuestName.value, el.inputGuestAccount.value);
+      const res = await store.loginGuest(el.inputGuestName.value);
       if (!res.ok) {
         el.guestLoginError.textContent = res.error;
         el.guestLoginError.hidden = false;
         return;
       }
       el.guestLoginError.hidden = true;
-      Noel.audio.playSleighBells(0.65);
-      atmosphere.spawnShockwave(window.innerWidth / 2, window.innerHeight / 2, '#f7d179', 420);
-
-      if (res.user.hasDrawn) {
-        showToast(`欢迎归来，${res.user.displayName}！您已完成祈愿，可随时查阅凭证`);
-      } else if (res.ipCollision) {
-        showToast(`同 IP 防刷提示：当前 IP (${res.net.ipMasked}) 已完成过本次抽奖`);
-      } else {
-        showToast(`欢迎莅临圣夜殿堂，${res.user.displayName}！已签发 1 次星穹祈愿资格`);
-      }
+      Noel.audio.playSleighBells(0.55);
+      showToast(`欢迎来到圣夜奇遇，${res.user.displayName}`);
       syncView();
     });
 
-    // North Star: Single click summons Nano Banana Santa Sleigh; 5 rapid clicks opens Owner Sentinel Gate!
+    // North Star: 1x click -> Sleigh; 5x rapid click -> Stealth Owner Sentinel
     el.northStarTrigger.addEventListener('click', () => {
       const now = Date.now();
       starClickTimes = starClickTimes.filter((t) => now - t < 2400);
       starClickTimes.push(now);
-
       if (starClickTimes.length >= 5) {
         starClickTimes = [];
         openSentinelGate();
         return;
       }
-
       if (starClickTimes.length === 1) {
         atmosphere.summonSleigh(true);
-        showToast('圣夜白金驯鹿雪橇正携星尘飞越穹顶');
       }
     });
 
     el.btnCloseSentinelGate.addEventListener('click', closeSentinelGate);
-    el.sentinelGateModal.addEventListener('click', (e) => {
-      if (e.target === el.sentinelGateModal) closeSentinelGate();
-    });
-
+    el.sentinelGateModal.addEventListener('click', (e) => { if (e.target === el.sentinelGateModal) closeSentinelGate(); });
     el.sentinelGateForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (store.session && store.session.role === 'guest') {
-        lastGuestSessionBackup = Noel.deepClone(store.session);
-      }
+      if (store.session && store.session.role === 'guest') lastGuestSessionBackup = Noel.deepClone(store.session);
       const res = await store.loginOwner(el.sentinelMasterKeyInput.value);
       if (!res.ok) {
         el.sentinelGateError.textContent = res.error;
@@ -614,7 +629,7 @@
       el.sentinelGateError.hidden = true;
       el.sentinelMasterKeyInput.value = '';
       el.sentinelGateModal.hidden = true;
-      showToast('主理人鉴权通过 · NOËL SENTINEL 监控台已上线');
+      showToast('已进入 NOËL SENTINEL 实时监控台');
       syncView();
     });
 
@@ -624,52 +639,30 @@
       showToast(playing ? '圣诞八音盒已开启' : '圣诞八音盒已暂停');
     });
 
-    el.btnSfx.addEventListener('click', () => {
-      store.db.sfxEnabled = store.db.sfxEnabled === false;
-      Noel.audio.setSfxEnabled(store.db.sfxEnabled);
-      store.saveDB();
-      syncAudioUI();
-      showToast(store.db.sfxEnabled ? '交互音效已开启' : '交互音效已静音');
+    el.btnOpenWallet.addEventListener('click', openWalletModal);
+    el.btnOpenWalletFromBar.addEventListener('click', openWalletModal);
+    el.btnCloseWallet.addEventListener('click', closeWalletModal);
+    el.walletModal.addEventListener('click', (e) => { if (e.target === el.walletModal) closeWalletModal(); });
+
+    el.btnJumpLeaderboard.addEventListener('click', () => {
+      el.leaderboardSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 
-    el.tabWish.addEventListener('click', () => { if (!isAnimating) { currentMode = 'wish'; syncStageMode(); } });
-    el.tabWheel.addEventListener('click', () => { if (!isAnimating) { currentMode = 'wheel'; syncStageMode(); } });
-    el.tabGiftbox.addEventListener('click', () => { if (!isAnimating) { currentMode = 'giftbox'; syncStageMode(); } });
+    document.querySelectorAll('[data-lb-filter]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        lbFilter = tab.dataset.lbFilter;
+        document.querySelectorAll('[data-lb-filter]').forEach((t) => t.classList.toggle('active', t === tab));
+        renderLiveLeaderboard();
+      });
+    });
 
     el.wishCoreBtn.addEventListener('click', () => executeCeremonyDraw());
-    el.wheelCenterBtn.addEventListener('click', () => executeCeremonyDraw());
     el.btnDrawPrimary.addEventListener('click', () => executeCeremonyDraw());
-
-    el.guestTicketPill.addEventListener('click', () => {
-      const u = store.getCurrentUser();
-      if (!u) return;
-      const draw = store.getUserDraw(u.account);
-      if (draw) openRevealModal(draw, false);
-      else showToast(`${u.displayName} · 当前 IP ${Noel.ipGuard.info.ipMasked}`);
-    });
-
-    el.btnViewMyCert.addEventListener('click', () => {
-      const u = store.getCurrentUser();
-      const draw = u ? store.getUserDraw(u.account) : null;
-      if (draw) openRevealModal(draw, false);
-    });
-
-    el.btnDownloadMyCert.addEventListener('click', () => {
-      const u = store.getCurrentUser();
-      const draw = u ? store.getUserDraw(u.account) : null;
-      if (draw) {
-        store.recordCardDownload(draw);
-        Noel.exportWinnerCardPng(draw);
-        showToast('正在生成 1080P 鎏金圣诞中奖贺卡…');
-      }
-    });
 
     el.btnSwitchAccount.addEventListener('click', () => {
       if (isAnimating) return;
       store.logout();
       el.inputGuestName.value = '';
-      el.inputGuestAccount.value = '';
-      showToast('已退出当前贵宾请柬会话');
     });
 
     el.btnBackToHall.addEventListener('click', () => {
@@ -685,27 +678,24 @@
       lastGuestSessionBackup = null;
       if (isSentinelHash()) history.replaceState(null, '', window.location.pathname);
       store.logout();
-      showToast('已安全锁定并退出监控台');
+      showToast('已锁定退出监控台');
     });
 
     el.btnCloseReveal.addEventListener('click', closeRevealModal);
-    el.btnDoneReveal.addEventListener('click', closeRevealModal);
-    el.revealModal.addEventListener('click', (e) => {
-      if (e.target === el.revealModal) closeRevealModal();
+    el.btnDoneReveal.addEventListener('click', () => {
+      closeRevealModal();
+      el.leaderboardSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
-
+    el.revealModal.addEventListener('click', (e) => { if (e.target === el.revealModal) closeRevealModal(); });
+    el.btnGoToWallet.addEventListener('click', () => {
+      closeRevealModal();
+      openWalletModal();
+    });
     el.btnDownloadCard.addEventListener('click', () => {
       if (!activeRevealRecord) return;
       store.recordCardDownload(activeRevealRecord);
       Noel.exportWinnerCardPng(activeRevealRecord);
-      showToast('已生成并下载 1080×1440 鎏金中奖贺卡');
-    });
-
-    el.btnCopyResult.addEventListener('click', () => {
-      if (!activeRevealRecord) return;
-      const r = activeRevealRecord;
-      const text = `✦ MAISON NOËL 圣夜鎏金奇迹殿堂 ✦\n贵宾【${r.displayName}】通过圣夜流星祈愿获得了 [${r.tier}] ${r.prizeName}！\n平安夜好运签：「${r.fortune}」\n典藏编号 ${r.serial} · ${r.timeStr}`;
-      copyText(text, '中奖喜报已复制到剪贴板');
+      showToast('已生成并保存高清卡包凭证海报');
     });
 
     window.addEventListener('keydown', (e) => {
@@ -715,35 +705,27 @@
         openSentinelGate();
         return;
       }
-
       if (e.key === 'Escape') {
         closeRevealModal();
+        closeWalletModal();
         closeSentinelGate();
         return;
       }
-
       const tag = (e.target && e.target.tagName) || '';
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-
       if (e.key === 'm' || e.key === 'M') {
         const playing = Noel.audio.toggleMusic();
         syncAudioUI();
-        showToast(playing ? '圣诞八音盒已开启' : '圣诞八音盒已暂停');
       }
     });
 
-    store.subscribe(() => {
-      if (!isAnimating) syncView();
-    });
+    store.subscribe(() => { if (!isAnimating) syncView(); });
 
-    // Boot Sequence
     updateCountdown();
     setInterval(updateCountdown, 1000);
     syncView();
     runOpeningIntro();
 
-    if (isSentinelHash()) {
-      openSentinelGate();
-    }
+    if (isSentinelHash()) openSentinelGate();
   });
 })(window);
