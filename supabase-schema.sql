@@ -144,8 +144,8 @@ security definer
 set search_path = public
 as $$
 begin
-  -- Matches SHA-256 of "NOEL_SENTINEL::QYX-NOEL-2026" (update here if you rotate your key!)
-  if p_owner_key_hash <> '050a117c909727e448e3fc4add8fe09fc364a66f822222fb291a92bd61a50247' then
+  -- Matches salted SHA-256 of owner admin password (update here if you rotate your key!)
+  if p_owner_key_hash <> '0bab1c5fd261264b4ce04acdc66eb874cfdd996730548384a0a688684fe6533a' then
     return jsonb_build_object('ok', false, 'error', 'UNAUTHORIZED');
   end if;
 

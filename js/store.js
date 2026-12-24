@@ -9,8 +9,9 @@
   const DB_KEY = 'maison_noel_gala_db_v6';
   const SESSION_KEY = 'maison_noel_gala_session_v6';
 
-  // Pre-hashed SHA-256 of owner master key (zero plaintext in public source!)
-  const DEFAULT_OWNER_KEY_HASH = '050a117c909727e448e3fc4add8fe09fc364a66f822222fb291a92bd61a50247';
+  // Pre-hashed salted SHA-256 of owner admin password (zero plaintext in public source!)
+  const LEGACY_OWNER_KEY_HASH = '050a117c909727e448e3fc4add8fe09fc364a66f822222fb291a92bd61a50247';
+  const DEFAULT_OWNER_KEY_HASH = '0bab1c5fd261264b4ce04acdc66eb874cfdd996730548384a0a688684fe6533a';
 
   const TIERS = {
     MYSTERY: {
@@ -228,7 +229,11 @@
         if (!parsed || !Array.isArray(parsed.prizes) || parsed.prizes.length === 0) {
           return createDefaultDB();
         }
-        return Object.assign(createDefaultDB(), parsed);
+        const merged = Object.assign(createDefaultDB(), parsed);
+        if (!merged.ownerKeyHash || merged.ownerKeyHash === LEGACY_OWNER_KEY_HASH) {
+          merged.ownerKeyHash = DEFAULT_OWNER_KEY_HASH;
+        }
+        return merged;
       } catch (err) {
         return createDefaultDB();
       }
@@ -466,6 +471,14 @@
 
       const existingDraw = this.getEffectiveDrawForCurrentUser();
       return { ok: true, user, existingDraw, silentCollision };
+    }
+
+    async matchesOwnerKey(passphrase) {
+      const trimmed = String(passphrase || '');
+      if (!trimmed) return false;
+      this.db = this.loadDB();
+      const candidateHash = await hashKey(trimmed);
+      return candidateHash === (this.db.ownerKeyHash || DEFAULT_OWNER_KEY_HASH);
     }
 
     async loginOwner(passphrase) {

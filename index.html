@@ -11,15 +11,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Sans+SC:wght@300;400;500;600&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles/main.css?v=7" />
+  <link rel="stylesheet" href="./styles/main.css?v=8" />
 </head>
-<body>
+<body class="is-login-view">
   <!-- ======================================================================
-       CINEMATIC OPENING CURTAIN SEQUENCE
+       CINEMATIC PHOTOGRAPHIC & STARLIGHT OPENING SEQUENCE
        ====================================================================== -->
   <div class="intro-overlay" id="introOverlay" aria-label="圣诞夜开幕">
-    <div class="intro-curtain intro-curtain-left" aria-hidden="true"></div>
-    <div class="intro-curtain intro-curtain-right" aria-hidden="true"></div>
+    <canvas id="introCanvas" class="intro-canvas" aria-hidden="true"></canvas>
     <div class="intro-center-stage">
       <div class="intro-en">NOËL · PARIS · 2026</div>
       <div class="intro-cn">圣 诞 奇 遇</div>
@@ -39,9 +38,9 @@
   <!-- Live Snow Crystals, Warm Candlelight Embers & Transparent Nano Banana Santa Sleigh -->
   <canvas id="atmosphereCanvas" class="canvas-layer canvas-atmosphere" aria-hidden="true"></canvas>
 
-  <!-- Interactive North Star (Click 1x: Santa Sleigh · Owner Secret: 5x click opens Sentinel) -->
-  <button class="north-star-trigger" id="northStarTrigger" type="button" title="轻触北极星" aria-label="轻触北极星">
-    <svg viewBox="0 0 64 64" width="34" height="34" fill="none">
+  <!-- Interactive North Star (Positioned cleanly in open sky — zero UI overlap!) -->
+  <button class="north-star-trigger" id="northStarTrigger" type="button" title="轻触北极星 · 召唤驯鹿雪橇" aria-label="轻触北极星召唤驯鹿雪橇">
+    <svg viewBox="0 0 64 64" width="32" height="32" fill="none">
       <path d="M32 4 L35 27 L58 30 L35 33 L32 56 L29 33 L6 30 L29 27 Z" fill="url(#nsGrad)"/>
       <circle cx="32" cy="30" r="3" fill="#fffdf6"/>
       <defs>
@@ -85,6 +84,26 @@
           </div>
           <div class="form-error" id="guestLoginError" role="alert" hidden></div>
         </form>
+
+        <!-- Discreet Homepage Utility Dock: Music Box Preset Picker & Admin Portal -->
+        <div class="login-utility-dock">
+          <button type="button" class="dock-glass-btn" id="btnLoginMusic">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M9 18V5l12-2v13"/>
+              <circle cx="6" cy="18" r="3"/>
+              <circle cx="18" cy="16" r="3"/>
+            </svg>
+            <span id="loginMusicLabel">圣诞八音盒</span>
+          </button>
+
+          <button type="button" class="dock-glass-btn" id="btnHomeAdminEntry">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6">
+              <rect x="4" y="11" width="16" height="9" rx="2.5"/>
+              <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+            </svg>
+            <span>管理后台</span>
+          </button>
+        </div>
       </div>
     </div>
   </section>
@@ -118,13 +137,14 @@
           <span>实时欧气榜</span>
         </button>
 
-        <button type="button" class="silk-nav-btn" id="btnMusic" title="圣诞八音盒 (M)">
+        <button type="button" class="silk-nav-btn" id="btnMusic" title="圣诞八音盒选曲 (M)">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6">
             <path d="M9 18V5l12-2v13"/>
             <circle cx="6" cy="18" r="3"/>
             <circle cx="18" cy="16" r="3"/>
           </svg>
           <span id="musicLabel">八音盒</span>
+          <span class="nav-caret" aria-hidden="true">▾</span>
         </button>
 
         <div class="guest-name-chip">
@@ -209,7 +229,9 @@
     <footer class="boutique-footer">
       <span>Noël · 2026 圣诞奇遇</span>
       <span class="footer-sep">·</span>
-      <span class="footer-hint">轻触右上角北极星召唤驯鹿雪橇 · 按 <kbd>M</kbd> 聆听圣诞八音盒</span>
+      <span class="footer-hint">轻触星光召唤驯鹿雪橇 · 按 <kbd>M</kbd> 开关八音盒</span>
+      <span class="footer-sep">·</span>
+      <button type="button" class="footer-admin-btn" id="btnHallAdminEntry">管理后台</button>
     </footer>
   </div>
 
@@ -447,18 +469,53 @@
   </div>
 
   <!-- ======================================================================
-       STEALTH OWNER SENTINEL GATE (Zero hints exposed!)
+       MULTI-TRACK CHRISTMAS MUSIC BOX POPOVER (6 Preset Melodies)
+       ====================================================================== -->
+  <div class="music-popover-backdrop" id="musicPopoverBackdrop" hidden>
+    <div class="music-box-popover" id="musicBoxPopover" role="dialog" aria-modal="true" aria-label="圣诞八音盒选曲">
+      <div class="music-pop-head">
+        <div>
+          <div class="eyebrow-serif" style="font-size:11.5px;">Noël Music Box</div>
+          <h3 class="music-pop-title">圣诞八音盒 · 精选六曲</h3>
+        </div>
+        <button type="button" class="music-pop-close" id="btnCloseMusicPopover" aria-label="关闭八音盒">✕</button>
+      </div>
+
+      <div class="music-transport-card">
+        <div class="music-now-info">
+          <div class="music-eq-bars" id="musicEqBars" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <div class="music-now-text">
+            <strong id="musicNowTitle">铃儿响叮当</strong>
+            <small id="musicNowSub">Jingle Bells · 欢快雪橇八音盒</small>
+          </div>
+        </div>
+        <div class="music-transport-btns">
+          <button type="button" class="transport-icon-btn" id="btnMusicPrev" title="上一曲" aria-label="上一曲">‹</button>
+          <button type="button" class="transport-play-btn" id="btnMusicTogglePlay">播放</button>
+          <button type="button" class="transport-icon-btn" id="btnMusicNext" title="下一曲" aria-label="下一曲">›</button>
+        </div>
+      </div>
+
+      <div class="music-track-list" id="musicTrackList"></div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       OWNER ADMIN GATE MODAL (Auto-enters dashboard on matching password!)
        ====================================================================== -->
   <div class="modal-backdrop" id="sentinelGateModal" role="dialog" aria-modal="true" aria-labelledby="sentinelGateTitle" hidden>
     <div class="sentinel-vault-dialog">
       <button type="button" class="modal-close-float" id="btnCloseSentinelGate" aria-label="关闭">✕</button>
-      <div class="eyebrow-serif">NOËL SENTINEL · RESTRICTED</div>
-      <h2 id="sentinelGateTitle" class="vault-gate-title">主理人监控鉴权</h2>
+      <div class="eyebrow-serif">NOËL SENTINEL · ADMIN PORTAL</div>
+      <h2 id="sentinelGateTitle" class="vault-gate-title">管理后台验证</h2>
+      <p class="vault-gate-sub">输入管理员密码，验证通过后将自动进入后台</p>
       <form id="sentinelGateForm" novalidate>
-        <input type="password" id="sentinelMasterKeyInput" class="sentinel-key-input" placeholder="输入专属密钥" autocomplete="current-password" required />
+        <input type="password" id="sentinelMasterKeyInput" class="sentinel-key-input" placeholder="请输入后台管理密码" autocomplete="current-password" required />
         <div class="form-error" id="sentinelGateError" hidden></div>
         <button type="submit" class="btn-champagne-pill" style="width:100%; margin-top: 14px; justify-content: center;">
-          验证进入
+          进入管理后台
         </button>
       </form>
     </div>
@@ -468,13 +525,14 @@
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
   <!-- Scripts -->
-  <script src="./js/ip-guard.js?v=7" defer></script>
-  <script src="./js/store.js?v=7" defer></script>
-  <script src="./js/audio.js?v=7" defer></script>
-  <script src="./js/atmosphere.js?v=7" defer></script>
-  <script src="./js/wish-cinema.js?v=7" defer></script>
-  <script src="./js/card-export.js?v=7" defer></script>
-  <script src="./js/admin.js?v=7" defer></script>
-  <script src="./js/app.js?v=7" defer></script>
+  <script src="./js/ip-guard.js?v=8" defer></script>
+  <script src="./js/store.js?v=8" defer></script>
+  <script src="./js/audio.js?v=8" defer></script>
+  <script src="./js/intro-cinema.js?v=8" defer></script>
+  <script src="./js/atmosphere.js?v=8" defer></script>
+  <script src="./js/wish-cinema.js?v=8" defer></script>
+  <script src="./js/card-export.js?v=8" defer></script>
+  <script src="./js/admin.js?v=8" defer></script>
+  <script src="./js/app.js?v=8" defer></script>
 </body>
 </html>

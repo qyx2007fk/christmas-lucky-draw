@@ -17,6 +17,7 @@
 
     const el = {
       introOverlay: document.getElementById('introOverlay'),
+      introCanvas: document.getElementById('introCanvas'),
       btnSkipIntro: document.getElementById('btnSkipIntro'),
       palaceImg: document.getElementById('palaceImg'),
       northStarTrigger: document.getElementById('northStarTrigger'),
@@ -32,6 +33,9 @@
       guestLoginForm: document.getElementById('guestLoginForm'),
       inputGuestName: document.getElementById('inputGuestName'),
       guestLoginError: document.getElementById('guestLoginError'),
+      btnLoginMusic: document.getElementById('btnLoginMusic'),
+      loginMusicLabel: document.getElementById('loginMusicLabel'),
+      btnHomeAdminEntry: document.getElementById('btnHomeAdminEntry'),
 
       navGuestName: document.getElementById('navGuestName'),
       btnOpenWallet: document.getElementById('btnOpenWallet'),
@@ -40,6 +44,18 @@
       btnMusic: document.getElementById('btnMusic'),
       musicLabel: document.getElementById('musicLabel'),
       btnSwitchAccount: document.getElementById('btnSwitchAccount'),
+      btnHallAdminEntry: document.getElementById('btnHallAdminEntry'),
+
+      musicPopoverBackdrop: document.getElementById('musicPopoverBackdrop'),
+      musicBoxPopover: document.getElementById('musicBoxPopover'),
+      btnCloseMusicPopover: document.getElementById('btnCloseMusicPopover'),
+      musicEqBars: document.getElementById('musicEqBars'),
+      musicNowTitle: document.getElementById('musicNowTitle'),
+      musicNowSub: document.getElementById('musicNowSub'),
+      btnMusicPrev: document.getElementById('btnMusicPrev'),
+      btnMusicTogglePlay: document.getElementById('btnMusicTogglePlay'),
+      btnMusicNext: document.getElementById('btnMusicNext'),
+      musicTrackList: document.getElementById('musicTrackList'),
 
       hallCountdownLine: document.getElementById('hallCountdownLine'),
       stockRemainingBadge: document.getElementById('stockRemainingBadge'),
@@ -94,6 +110,12 @@
     };
 
     // Instantiate Engines
+    const introCinema = new Noel.IntroCinemaEngine(
+      el.introOverlay,
+      el.introCanvas,
+      el.palaceImg,
+      el.btnSkipIntro
+    );
     const atmosphere = new Noel.AtmosphereEngine(
       document.getElementById('atmosphereCanvas'),
       document.getElementById('celebrationCanvas'),
@@ -164,30 +186,21 @@
     });
 
     // -----------------------------------------------------------------------
-    // Opening Curtain Sequence
+    // Cinematic Photographic Opening Sequence
     // -----------------------------------------------------------------------
-    let introFinished = false;
     function finishIntro(instant = false) {
-      if (introFinished) return;
-      introFinished = true;
-      if (instant) {
-        el.introOverlay.classList.add('is-parting', 'is-done');
-        setTimeout(() => { el.introOverlay.hidden = true; }, 300);
-      } else {
-        el.introOverlay.classList.add('is-parting');
-        setTimeout(() => {
-          el.introOverlay.classList.add('is-done');
-          setTimeout(() => { el.introOverlay.hidden = true; }, 850);
-        }, 1150);
-      }
-      setTimeout(() => atmosphere.summonSleigh(false), 2400);
+      introCinema.finish(instant);
     }
 
     function runOpeningIntro() {
-      if (isSentinelHash()) { finishIntro(true); return; }
-      setTimeout(() => finishIntro(false), 1650);
+      if (isSentinelHash()) {
+        introCinema.finish(true);
+        return;
+      }
+      introCinema.play(() => {
+        setTimeout(() => atmosphere.summonSleigh(false), 1800);
+      });
     }
-    el.btnSkipIntro.addEventListener('click', () => finishIntro(true));
 
     // -----------------------------------------------------------------------
     // Helpers
@@ -297,16 +310,22 @@
 
       if (!session) {
         sentinelMonitor.stopClock();
+        document.body.classList.add('is-login-view');
+        document.body.classList.remove('is-hall-view', 'is-admin-view');
         el.viewLogin.hidden = false;
         el.viewHall.hidden = true;
         el.viewAdmin.hidden = true;
+        syncAudioUI();
         return;
       }
 
       if (session.role === 'owner') {
+        document.body.classList.add('is-admin-view');
+        document.body.classList.remove('is-login-view', 'is-hall-view');
         el.viewLogin.hidden = true;
         el.viewHall.hidden = true;
         el.viewAdmin.hidden = false;
+        closeMusicPopover();
         sentinelMonitor.render();
         return;
       }
@@ -315,16 +334,68 @@
       if (!user) { store.logout(); return; }
 
       sentinelMonitor.stopClock();
+      document.body.classList.add('is-hall-view');
+      document.body.classList.remove('is-login-view', 'is-admin-view');
       el.viewLogin.hidden = true;
       el.viewAdmin.hidden = true;
       el.viewHall.hidden = false;
       renderHallState(user);
     }
 
+    function renderMusicTrackList() {
+      if (!el.musicTrackList) return;
+      const tracks = Noel.audio.getTracks();
+      const active = Noel.audio.getCurrentTrack();
+      const playing = Noel.audio.musicPlaying;
+
+      el.musicTrackList.innerHTML = tracks.map((t, idx) => {
+        const isCurrent = t.id === active.id;
+        return `
+          <button type="button" class="music-track-row${isCurrent ? ' is-active' : ''}${isCurrent && playing ? ' is-playing' : ''}" data-track-id="${escapeHtml(t.id)}">
+            <span class="track-num">${String(idx + 1).padStart(2, '0')}</span>
+            <span class="track-meta">
+              <strong>${escapeHtml(t.title)}</strong>
+              <small>${escapeHtml(t.subtitle)}</small>
+            </span>
+            <span class="track-status">${isCurrent && playing ? '演奏中' : isCurrent ? '已选' : '播放'}</span>
+          </button>
+        `;
+      }).join('');
+
+      el.musicTrackList.querySelectorAll('[data-track-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const track = Noel.audio.selectTrack(btn.dataset.trackId, true);
+          syncAudioUI();
+          showToast(`八音盒正在演奏：${track.title}`);
+        });
+      });
+    }
+
     function syncAudioUI() {
       const musicOn = Noel.audio.musicPlaying;
-      el.btnMusic.classList.toggle('active-on', musicOn);
-      el.musicLabel.textContent = musicOn ? '演奏中' : '八音盒';
+      const track = Noel.audio.getCurrentTrack();
+
+      if (el.btnMusic) el.btnMusic.classList.toggle('active-on', musicOn);
+      if (el.musicLabel) el.musicLabel.textContent = musicOn ? track.title : '八音盒';
+
+      if (el.btnLoginMusic) el.btnLoginMusic.classList.toggle('active-on', musicOn);
+      if (el.loginMusicLabel) el.loginMusicLabel.textContent = musicOn ? `♪ ${track.title}` : '圣诞八音盒';
+
+      if (el.musicEqBars) el.musicEqBars.classList.toggle('is-playing', musicOn);
+      if (el.musicNowTitle) el.musicNowTitle.textContent = track.title;
+      if (el.musicNowSub) el.musicNowSub.textContent = track.subtitle;
+      if (el.btnMusicTogglePlay) el.btnMusicTogglePlay.textContent = musicOn ? '暂停' : '播放';
+
+      renderMusicTrackList();
+    }
+
+    function openMusicPopover() {
+      syncAudioUI();
+      if (el.musicPopoverBackdrop) el.musicPopoverBackdrop.hidden = false;
+    }
+
+    function closeMusicPopover() {
+      if (el.musicPopoverBackdrop) el.musicPopoverBackdrop.hidden = true;
     }
 
     function renderHallState(user) {
@@ -637,8 +708,35 @@
 
     el.btnCloseSentinelGate.addEventListener('click', closeSentinelGate);
     el.sentinelGateModal.addEventListener('click', (e) => { if (e.target === el.sentinelGateModal) closeSentinelGate(); });
+
+    // Homepage & Hall explicit Admin Portal buttons
+    el.btnHomeAdminEntry?.addEventListener('click', () => { finishIntro(true); openSentinelGate(); });
+    el.btnHallAdminEntry?.addEventListener('click', () => openSentinelGate());
+
+    // Auto-enter Admin Dashboard the instant the matching password is typed!
+    let autoUnlockInFlight = false;
+    el.sentinelMasterKeyInput.addEventListener('input', async () => {
+      const val = el.sentinelMasterKeyInput.value;
+      el.sentinelGateError.hidden = true;
+      if (!val || val.length < 6 || autoUnlockInFlight || el.sentinelGateModal.hidden) return;
+      const isMatch = await store.matchesOwnerKey(val);
+      if (isMatch && !autoUnlockInFlight && !el.sentinelGateModal.hidden) {
+        autoUnlockInFlight = true;
+        if (store.session && store.session.role === 'guest') lastGuestSessionBackup = Noel.deepClone(store.session);
+        const res = await store.loginOwner(val);
+        autoUnlockInFlight = false;
+        if (res.ok) {
+          el.sentinelMasterKeyInput.value = '';
+          el.sentinelGateModal.hidden = true;
+          showToast('密码验证通过，已自动进入管理后台');
+          syncView();
+        }
+      }
+    });
+
     el.sentinelGateForm.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (autoUnlockInFlight) return;
       if (store.session && store.session.role === 'guest') lastGuestSessionBackup = Noel.deepClone(store.session);
       const res = await store.loginOwner(el.sentinelMasterKeyInput.value);
       if (!res.ok) {
@@ -649,15 +747,34 @@
       el.sentinelGateError.hidden = true;
       el.sentinelMasterKeyInput.value = '';
       el.sentinelGateModal.hidden = true;
-      showToast('已进入 NOËL SENTINEL 实时监控台');
+      showToast('已进入管理后台');
       syncView();
     });
 
-    el.btnMusic.addEventListener('click', () => {
-      const playing = Noel.audio.toggleMusic();
-      syncAudioUI();
-      showToast(playing ? '圣诞八音盒已开启' : '圣诞八音盒已暂停');
+    // Multi-Track Music Box Picker controls
+    el.btnMusic.addEventListener('click', () => openMusicPopover());
+    el.btnLoginMusic?.addEventListener('click', () => openMusicPopover());
+    el.btnCloseMusicPopover?.addEventListener('click', () => closeMusicPopover());
+    el.musicPopoverBackdrop?.addEventListener('click', (e) => {
+      if (e.target === el.musicPopoverBackdrop) closeMusicPopover();
     });
+    el.btnMusicTogglePlay?.addEventListener('click', () => {
+      const playing = Noel.audio.toggleMusic();
+      const track = Noel.audio.getCurrentTrack();
+      syncAudioUI();
+      showToast(playing ? `正在演奏：${track.title}` : '圣诞八音盒已暂停');
+    });
+    el.btnMusicPrev?.addEventListener('click', () => {
+      const track = Noel.audio.prevTrack();
+      syncAudioUI();
+      showToast(`切换曲目：${track.title}`);
+    });
+    el.btnMusicNext?.addEventListener('click', () => {
+      const track = Noel.audio.nextTrack();
+      syncAudioUI();
+      showToast(`切换曲目：${track.title}`);
+    });
+    Noel.audio.subscribe(() => syncAudioUI());
 
     el.btnOpenWallet.addEventListener('click', openWalletModal);
     el.btnOpenWalletFromBar.addEventListener('click', openWalletModal);
@@ -729,6 +846,7 @@
         closeRevealModal();
         closeWalletModal();
         closeSentinelGate();
+        closeMusicPopover();
         return;
       }
       const tag = (e.target && e.target.tagName) || '';

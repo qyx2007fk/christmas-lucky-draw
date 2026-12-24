@@ -1,73 +1,80 @@
 /* ==========================================================================
-   Noël · 5.3-Second Ultra-Dazzling Iridescent Cinema Reveal Engine (v3)
-   Act 1 (0.0-1.4s): Starlight Galaxy Vortex Awakening over Parisian Dome
-   Act 2 (1.4-3.4s): Twin-Helix Prismatic Comet Descent + Dramatic Mid-Air Ignition (2.4s)
-   Act 3 (3.4-4.2s): Chromatic Prism Shockwaves & Velvet Optical Bloom
-   Act 4 (4.2-5.3s): Grand Floating Artwork Unveiling with Iridescent Petals
+   Noël · 5.8-Second Video-Inspired Luxury Christmas Draw Cinema (v4)
+   Choreography faithfully modeled after 《神秘大奖.mp4》:
+     Act 1 (0.00-1.35s): Snowy Pine Night · Upper-Right Sapphire Star Comet -> Mid-Air Gold Flare
+     Act 2 (1.35-3.15s): Tri-Color Christmas Ribbon Vortex (Red / Emerald / Gold) + Orbiting Stars
+     Act 3 (3.15-4.15s): Volumetric Golden Sunburst Rays + Winged Christmas Wreath & Twin Bells
+     Act 4 (4.15-5.80s): Hero Prize Unveiling + Rising Golden Snowflakes + 5-Star Bell Title Lockup
    ========================================================================== */
 
 (function (global) {
   const Noel = (global.Noel = global.Noel || {});
 
-  const CINEMA_MOODS = {
+  const TIER_CINEMA = {
     MYSTERY: {
-      tint: 'rgba(182, 92, 255, 0.34)',
-      haloA: 'rgba(255, 232, 255, 0.98)',
-      haloB: 'rgba(255, 134, 232, 0.88)',
-      haloC: 'rgba(104, 238, 255, 0.84)',
-      ribbon: ['#ffffff', '#ff94e8', '#7ceeff', '#ffe480', '#c09bff'],
-      title: '全 场 唯 一 · 炫 彩 奇 迹 降 临',
-      rankLabel: '👑 唯 一 欧 皇',
+      vortexColors: ['#ff475b', '#4ef78a', '#ffe374', '#ff8ce0', '#7ceeff', '#ffe88a'],
+      cometGlow: '#ffe57a',
+      cometSecondary: '#ff96e6',
+      sunburstA: 'rgba(255, 252, 232, 0.98)',
+      sunburstB: 'rgba(255, 206, 84, 0.9)',
+      sunburstC: 'rgba(255, 130, 226, 0.5)',
+      starCount: 5,
       prism: true,
-      intensity: 1.35
+      pillText: '✦ 1/1 · 唯一欧皇',
+      subtitle: 'MYSTERY GIFT'
     },
     SSR: {
-      tint: 'rgba(232, 160, 38, 0.36)',
-      haloA: 'rgba(255, 250, 222, 0.98)',
-      haloB: 'rgba(255, 206, 86, 0.92)',
-      haloC: 'rgba(236, 136, 26, 0.65)',
-      ribbon: ['#fffef2', '#ffe588', '#ffb938', '#ff92c2'],
-      title: '鎏 金 盛 放 · 欧 皇 礼 遇 降 临',
-      rankLabel: '👑 欧 皇 降 临',
+      vortexColors: ['#ff4558', '#4ef588', '#ffe270', '#ff6454', '#6bf7a0', '#fff0a8'],
+      cometGlow: '#ffe270',
+      cometSecondary: '#ffaa38',
+      sunburstA: 'rgba(255, 252, 230, 0.98)',
+      sunburstB: 'rgba(255, 204, 78, 0.92)',
+      sunburstC: 'rgba(232, 132, 28, 0.56)',
+      starCount: 5,
       prism: false,
-      intensity: 1.25
+      pillText: '👑 欧皇 · 1/1',
+      subtitle: 'SSR GRAND PRIZE'
     },
     SR: {
-      tint: 'rgba(196, 46, 108, 0.32)',
-      haloA: 'rgba(255, 230, 240, 0.96)',
-      haloB: 'rgba(255, 118, 174, 0.86)',
-      haloC: 'rgba(182, 72, 238, 0.56)',
-      ribbon: ['#fff4f9', '#ff94c2', '#d78cff', '#ffe094'],
-      title: '绯 红 极 光 · 暖 心 红 包 降 临',
-      rankLabel: '🧧 暖 心 红 包',
+      vortexColors: ['#ff4e78', '#ffcf70', '#d474ff', '#ff7aa8', '#ffe494', '#ff5478'],
+      cometGlow: '#ff90b4',
+      cometSecondary: '#ffe088',
+      sunburstA: 'rgba(255, 238, 244, 0.96)',
+      sunburstB: 'rgba(255, 118, 166, 0.88)',
+      sunburstC: 'rgba(236, 174, 88, 0.48)',
+      starCount: 4,
       prism: false,
-      intensity: 1.05
+      pillText: '🧧 SR 暖心红包',
+      subtitle: 'SR FORTUNE'
     },
     R: {
-      tint: 'rgba(38, 166, 140, 0.28)',
-      haloA: 'rgba(236, 255, 248, 0.94)',
-      haloB: 'rgba(98, 234, 198, 0.82)',
-      haloC: 'rgba(248, 208, 118, 0.5)',
-      ribbon: ['#f4fffb', '#7ef0ce', '#98d8ff', '#ffe294'],
-      title: '初 雪 极 光 · 幸 运 红 包 降 临',
-      rankLabel: '🧧 幸 运 红 包',
+      vortexColors: ['#4df0a8', '#ffe282', '#70d8ff', '#5ef5b8', '#fff0a6', '#46d89c'],
+      cometGlow: '#7af2c4',
+      cometSecondary: '#ffe48a',
+      sunburstA: 'rgba(240, 255, 248, 0.95)',
+      sunburstB: 'rgba(92, 234, 184, 0.85)',
+      sunburstC: 'rgba(248, 210, 118, 0.46)',
+      starCount: 3,
       prism: false,
-      intensity: 0.95
+      pillText: '🧧 R 幸运红包',
+      subtitle: 'R LUCKY POCKET'
     },
     N: {
-      tint: 'rgba(66, 120, 184, 0.28)',
-      haloA: 'rgba(242, 250, 255, 0.92)',
-      haloB: 'rgba(138, 204, 255, 0.78)',
-      haloC: 'rgba(218, 206, 255, 0.44)',
-      ribbon: ['#ffffff', '#a4dcff', '#d6c8ff', '#ffeec2'],
-      title: '星 雪 轻 落 · 冬 夜 小 确 幸',
-      rankLabel: '🪵 非 酋 认 证',
+      vortexColors: ['#7acdff', '#ffe8a8', '#a8c2ff', '#9ce0ff', '#fff4d4', '#6eb8ff'],
+      cometGlow: '#9cd8ff',
+      cometSecondary: '#ffeec2',
+      sunburstA: 'rgba(242, 250, 255, 0.94)',
+      sunburstB: 'rgba(138, 204, 255, 0.82)',
+      sunburstC: 'rgba(244, 216, 152, 0.42)',
+      starCount: 3,
       prism: false,
-      intensity: 0.9
+      pillText: '🪵 非酋纪念',
+      subtitle: 'WINTER KEEPSAKE'
     }
   };
 
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
   function easeOutQuart(t) { return 1 - Math.pow(1 - t, 4); }
   function easeInOutSine(t) { return -(Math.cos(Math.PI * t) - 1) / 2; }
 
@@ -84,19 +91,21 @@
       this.record = null;
       this.tier = 'N';
       this.startTime = 0;
-      this.duration = 5300; // Full 5.3-second dazzling cinema!
-      this.ignitedSound = false;
-      this.impactSound = false;
+      this.duration = 5800; // Full 5.8s cinematic 4-act recreation!
+      this.vortexSoundPlayed = false;
+      this.impactSoundPlayed = false;
 
       this.palaceBg = new Image();
       this.palaceBg.src = './assets/bg-palace.jpg';
+      this.wreathImg = new Image();
+      this.wreathImg.src = './assets/emblem-wreath.svg';
       this.prizeImg = null;
 
-      this.galaxyMotes = [];
-      this.bokehOrbs = [];
-      this.silkMotes = [];
-      this.prismRings = [];
-      this.petals = [];
+      this.snow = [];
+      this.treeBokeh = [];
+      this.cometSparks = [];
+      this.vortexSparks = [];
+      this.risingFlakes = [];
 
       this.width = window.innerWidth;
       this.height = window.innerHeight;
@@ -118,38 +127,49 @@
     }
 
     seedEntities() {
-      const maxDim = Math.max(this.width, this.height);
-      // 180 Iridescent swirling galaxy motes for Act 1 convergence
-      this.galaxyMotes = [];
-      for (let i = 0; i < 180; i++) {
-        this.galaxyMotes.push({
-          angle: Math.random() * Math.PI * 2,
-          radius: maxDim * (0.14 + Math.random() * 0.65),
-          speed: 0.018 + Math.random() * 0.028,
-          size: 2.5 + Math.random() * 8,
-          hue: (i * 19 + Math.random() * 40) % 360,
-          alpha: 0.35 + Math.random() * 0.6
-        });
-      }
-
-      // Soft warm photographic bokeh bubbles
-      this.bokehOrbs = [];
-      for (let i = 0; i < 48; i++) {
-        this.bokehOrbs.push({
+      // Gentle midnight winter snow
+      this.snow = [];
+      for (let i = 0; i < 88; i++) {
+        this.snow.push({
           x: Math.random() * this.width,
           y: Math.random() * this.height,
-          r: 14 + Math.random() * 58,
-          vx: (Math.random() - 0.5) * 0.6,
-          vy: -0.35 - Math.random() * 0.8,
-          alpha: 0.06 + Math.random() * 0.16,
-          phase: Math.random() * Math.PI * 2,
-          hue: Math.random() > 0.5 ? 42 : (280 + Math.random() * 90) % 360
+          r: 1.1 + Math.random() * 3.0,
+          vy: 0.4 + Math.random() * 1.1,
+          vx: (Math.random() - 0.5) * 0.4,
+          alpha: 0.25 + Math.random() * 0.65,
+          phase: Math.random() * Math.PI * 2
         });
       }
 
-      this.silkMotes = [];
-      this.prismRings = [];
-      this.petals = [];
+      // Warm distant illuminated Christmas-tree fairy lights (like frames 02:00-09:75!)
+      this.treeBokeh = [];
+      const fairyCols = ['#ffe394', '#ff6472', '#64f09c', '#fff4d4', '#7ed8ff'];
+      for (let i = 0; i < 64; i++) {
+        const side = i % 2 === 0 ? Math.random() * 0.34 : 0.66 + Math.random() * 0.34;
+        this.treeBokeh.push({
+          nx: side,
+          ny: 0.42 + Math.random() * 0.54,
+          r: 3.5 + Math.random() * 10,
+          color: fairyCols[i % fairyCols.length],
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      // 220 swirling golden pinwheel vortex sparks (frames 02:75-03:75!)
+      this.vortexSparks = [];
+      for (let i = 0; i < 220; i++) {
+        this.vortexSparks.push({
+          baseAngle: Math.random() * Math.PI * 2,
+          armOffset: Math.random() * 0.8,
+          distFactor: 0.08 + Math.random() * 0.92,
+          speed: 0.9 + Math.random() * 1.6,
+          size: 1.5 + Math.random() * 3.5,
+          isFlake: i % 8 === 0
+        });
+      }
+
+      this.cometSparks = [];
+      this.risingFlakes = [];
     }
 
     play(record, onComplete) {
@@ -158,8 +178,8 @@
       this.record = record;
       this.tier = (record && record.tier) || 'N';
       this.onFinish = onComplete;
-      this.ignitedSound = false;
-      this.impactSound = false;
+      this.vortexSoundPlayed = false;
+      this.impactSoundPlayed = false;
 
       this.prizeImg = new Image();
       this.prizeImg.src = (record && record.prizeImage) || './assets/prize-ssr.jpg';
@@ -194,29 +214,60 @@
       if (typeof cb === 'function') cb();
     }
 
-    // Sweeping dramatic figure-arc across the night sky (works beautifully on BOTH desktop & portrait phone!)
-    getCometPos(u) {
-      const w = this.width;
-      const h = this.height;
-      const p0 = { x: w * 0.1, y: h * 0.12 };
-      const p1 = { x: w * 0.88, y: h * 0.16 };
-      const p2 = { x: w * 0.14, y: h * 0.62 };
-      const p3 = { x: w * 0.5, y: h * 0.46 };
-      const inv = 1 - u;
-      return {
-        x: inv*inv*inv*p0.x + 3*inv*inv*u*p1.x + 3*inv*u*u*p2.x + u*u*u*p3.x,
-        y: inv*inv*inv*p0.y + 3*inv*inv*u*p1.y + 3*inv*u*u*p2.y + u*u*u*p3.y
-      };
+    // =========================================================================
+    // Painterly Helper Primitives
+    // =========================================================================
+    drawSnowflake(ctx, x, y, r, rot, color, alpha = 1) {
+      if (alpha <= 0.01 || r <= 0.8) return;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = clamp(alpha, 0, 1);
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = Math.max(1.1, r * 0.14);
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 6; i++) {
+        ctx.rotate(Math.PI / 3);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -r);
+        ctx.moveTo(0, -r * 0.56);
+        ctx.lineTo(-r * 0.3, -r * 0.84);
+        ctx.moveTo(0, -r * 0.56);
+        ctx.lineTo(r * 0.3, -r * 0.84);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
-    drawSoftFlare(ctx, x, y, r, colorA, colorB, alpha = 1) {
-      if (alpha <= 0.004 || r <= 0.5) return;
+    drawFivePointStar(ctx, x, y, outerR, innerR, rot, fill, stroke, alpha = 1) {
+      if (alpha <= 0.01 || outerR <= 0.5) return;
+      ctx.save();
+      ctx.globalAlpha = clamp(alpha, 0, 1);
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const rad = i % 2 === 0 ? outerR : innerR;
+        const a = (i * Math.PI) / 5 - Math.PI / 2;
+        if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      }
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.4; ctx.stroke(); }
+      ctx.restore();
+    }
+
+    drawSoftFlare(ctx, x, y, r, colA, colB, alpha = 1) {
+      if (alpha <= 0.005 || r <= 0.5) return;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = clamp(alpha, 0, 1);
       const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, colorA);
-      g.addColorStop(0.36, colorB);
+      g.addColorStop(0, colA);
+      g.addColorStop(0.35, colB);
       g.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g;
       ctx.beginPath();
@@ -225,354 +276,457 @@
       ctx.restore();
     }
 
-    drawDiamondGlint(ctx, x, y, r, rot, color, alpha = 1) {
+    drawAnamorphicFlare(ctx, x, y, width, height, color, alpha = 1) {
+      if (alpha <= 0.01) return;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = clamp(alpha, 0, 1);
+      const lg = ctx.createLinearGradient(x - width / 2, y, x + width / 2, y);
+      lg.addColorStop(0, 'rgba(255,255,255,0)');
+      lg.addColorStop(0.35, color);
+      lg.addColorStop(0.5, '#ffffff');
+      lg.addColorStop(0.65, color);
+      lg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = lg;
+      ctx.fillRect(x - width / 2, y - height / 2, width, height);
+      ctx.restore();
+    }
+
+    // Soft silhouetted snow-dusted pine boughs framing left & right edges (like frames 00:00-02:25!)
+    drawPineBoughs(ctx, w, h, diveProgress) {
+      const shiftY = -diveProgress * h * 0.24;
+      const alpha = clamp(1 - diveProgress * 0.65, 0.22, 0.92);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      const drawBranchCluster = (originX, originY, dir) => {
+        ctx.save();
+        ctx.translate(originX, originY + shiftY);
+        ctx.scale(dir, 1);
+        for (let b = 0; b < 4; b++) {
+          const by = b * 48;
+          const bw = (150 - b * 22) * Math.min(1.2, w / 900 + 0.45);
+          // Deep pine silhouette
+          ctx.fillStyle = '#07111a';
+          ctx.beginPath();
+          ctx.moveTo(-20, by - 12);
+          ctx.quadraticCurveTo(bw * 0.45, by - 26, bw, by + 12);
+          ctx.quadraticCurveTo(bw * 0.52, by + 26, -20, by + 24);
+          ctx.closePath();
+          ctx.fill();
+          // Soft moonlit snow frost along upper branch ridge
+          ctx.fillStyle = 'rgba(186, 212, 232, 0.24)';
+          ctx.beginPath();
+          ctx.moveTo(-10, by - 11);
+          ctx.quadraticCurveTo(bw * 0.42, by - 22, bw * 0.88, by + 6);
+          ctx.quadraticCurveTo(bw * 0.46, by - 6, -10, by + 2);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      };
+
+      drawBranchCluster(0, h * 0.04, 1);
+      drawBranchCluster(w, h * 0.08, -1);
+      ctx.restore();
+    }
+
+    // Miniature twin golden bells for the signature 5-star title lockup (frames 05:75-09:75!)
+    drawMiniTwinBells(ctx, x, y, scale, alpha) {
+      ctx.save();
+      ctx.globalAlpha = clamp(alpha, 0, 1);
       ctx.translate(x, y);
-      ctx.rotate(rot);
-      const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-      grad.addColorStop(0, '#ffffff');
-      grad.addColorStop(0.35, color);
-      grad.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = grad;
+      ctx.scale(scale, scale);
+
+      const drawBell = (tx, rot) => {
+        ctx.save();
+        ctx.translate(tx, 0);
+        ctx.rotate(rot);
+        const g = ctx.createLinearGradient(-12, -16, 12, 16);
+        g.addColorStop(0, '#fffbe6');
+        g.addColorStop(0.5, '#f4c85a');
+        g.addColorStop(1, '#b57214');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(-4, -14);
+        ctx.quadraticCurveTo(-13, -6, -15, 11);
+        ctx.quadraticCurveTo(0, 16, 15, 11);
+        ctx.quadraticCurveTo(13, -6, 4, -14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#fff5cc';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 15, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      };
+
+      drawBell(-10, -0.28);
+      drawBell(10, 0.28);
+      // Small ruby ribbon knot at top of bells
+      ctx.fillStyle = '#e0354b';
       ctx.beginPath();
-      ctx.moveTo(0, -r);
-      ctx.quadraticCurveTo(r * 0.08, -r * 0.08, r, 0);
-      ctx.quadraticCurveTo(r * 0.08, r * 0.08, 0, r);
-      ctx.quadraticCurveTo(-r * 0.08, r * 0.08, -r, 0);
-      ctx.quadraticCurveTo(-r * 0.08, -r * 0.08, 0, -r);
-      ctx.closePath();
+      ctx.arc(0, -13, 4.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
 
+    // =========================================================================
+    // Main 5.8-Second Frame Renderer
+    // =========================================================================
     renderFrame(elapsed) {
       const ctx = this.ctx;
       const w = this.width;
       const h = this.height;
       const cx = w / 2;
       const cy = h / 2;
-      const mood = CINEMA_MOODS[this.tier] || CINEMA_MOODS.N;
-      const coolPreMood = CINEMA_MOODS.N;
-      const ignited = elapsed >= 2350;
+      const minDim = Math.min(w, h);
+      const isNarrow = w < 640;
+      const theme = TIER_CINEMA[this.tier] || TIER_CINEMA.N;
 
-      // 1. Real Nano Banana Parisian Conservatory Slow-Motion Cinema Glide
-      ctx.fillStyle = '#04060d';
+      // 1. Midnight Snowy Forest / Conservatory Sky with Smooth Camera Dive!
+      const diveT = easeInOutSine(clamp(elapsed / 2600, 0, 1));
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+      bgGrad.addColorStop(0, '#040812');
+      bgGrad.addColorStop(0.58, '#091426');
+      bgGrad.addColorStop(1, '#0e1d30');
+      ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, w, h);
 
       if (this.palaceBg.complete && this.palaceBg.naturalWidth > 0) {
-        const camT = clamp(elapsed / this.duration, 0, 1);
-        const scale = 1.08 + easeInOutSine(camT) * 0.22;
-        const imgAspect = this.palaceBg.naturalWidth / this.palaceBg.naturalHeight;
-        const viewAspect = w / h;
-        let dw = w * scale;
-        let dh = h * scale;
-        if (viewAspect > imgAspect) dh = dw / imgAspect;
-        else dw = dh * imgAspect;
-        const panY = (0.05 - camT * 0.08) * h;
+        const scale = 1.08 + diveT * 0.2;
+        const imgAsp = this.palaceBg.naturalWidth / this.palaceBg.naturalHeight;
+        const viewAsp = w / h;
+        let dw = w * scale, dh = h * scale;
+        if (viewAsp > imgAsp) dh = dw / imgAsp;
+        else dw = dh * imgAsp;
+        const panY = (0.06 - diveT * 0.1) * h;
         ctx.save();
-        ctx.globalAlpha = 0.56;
+        ctx.globalAlpha = 0.26 + diveT * 0.22;
         ctx.drawImage(this.palaceBg, (w - dw) / 2, (h - dh) / 2 + panY, dw, dh);
         ctx.restore();
       }
 
-      // Dynamic Iridescent / Rarity Color-Grading Wash Across the Whole Sky!
-      const washAmt = clamp((elapsed - 2350) / 850, 0, 1);
-      const skyGrad = ctx.createRadialGradient(cx, cy * 0.8, 30, cx, cy, Math.max(w, h) * 0.8);
-      if (ignited && mood.prism) {
-        const hue = (elapsed * 0.09) % 360;
-        skyGrad.addColorStop(0, `hsla(${hue}, 88%, 62%, ${0.34 * washAmt})`);
-        skyGrad.addColorStop(0.45, `hsla(${(hue + 110) % 360}, 76%, 45%, ${0.22 * washAmt})`);
-        skyGrad.addColorStop(1, 'rgba(3, 5, 12, 0.88)');
-      } else {
-        skyGrad.addColorStop(0, ignited ? mood.tint : 'rgba(22, 48, 92, 0.3)');
-        skyGrad.addColorStop(1, 'rgba(3, 5, 12, 0.88)');
-      }
-      ctx.fillStyle = skyGrad;
-      ctx.fillRect(0, 0, w, h);
-
-      // Sweeping Translucent Iridescent Aurora Curtains
-      ctx.save();
-      ctx.globalCompositeOperation = 'screen';
-      for (let b = 0; b < 3; b++) {
-        const y0 = h * (0.14 + b * 0.11);
-        const hue = ignited
-          ? (mood.prism ? (elapsed * 0.1 + b * 95) % 360 : (this.tier === 'SSR' ? 40 + b * 8 : this.tier === 'SR' ? 328 + b * 14 : 185 + b * 24))
-          : (192 + b * 36);
-        const ag = ctx.createLinearGradient(0, y0 - 70, 0, y0 + 130);
-        ag.addColorStop(0, 'rgba(0,0,0,0)');
-        ag.addColorStop(0.5, `hsla(${hue}, 88%, 68%, ${0.11 + (ignited ? 0.07 : 0)})`);
-        ag.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = ag;
-        ctx.beginPath();
-        ctx.moveTo(0, y0 + 140);
-        for (let x = 0; x <= w; x += 56) {
-          const wv = Math.sin(x * 0.0036 + elapsed * 0.0014 + b * 2.1) * 44;
-          ctx.lineTo(x, y0 + wv);
+      // Warm distant glowing Christmas-tree fairy-light bokeh rising into frame during dive
+      const bokehVis = clamp((elapsed - 650) / 1400, 0, 1);
+      if (bokehVis > 0.01) {
+        for (let i = 0; i < this.treeBokeh.length; i++) {
+          const b = this.treeBokeh[i];
+          const tw = 0.45 + 0.55 * Math.sin(elapsed * 0.004 + b.phase);
+          const bx = b.nx * w;
+          const by = (b.ny + (1 - diveT) * 0.22) * h;
+          this.drawSoftFlare(ctx, bx, by, b.r * (1.2 + tw * 0.4), '#ffffff', b.color, 0.34 * bokehVis * tw);
         }
-        ctx.lineTo(w, y0 + 160);
-        ctx.lineTo(0, y0 + 160);
-        ctx.closePath();
+      }
+
+      // Drifting Midnight Snowflakes
+      for (let i = 0; i < this.snow.length; i++) {
+        const s = this.snow[i];
+        s.y += s.vy + diveT * 0.4;
+        s.x += s.vx + Math.sin(elapsed * 0.002 + s.phase) * 0.3;
+        if (s.y > h + 8) { s.y = -8; s.x = Math.random() * w; }
+        ctx.fillStyle = `rgba(242, 248, 255, ${s.alpha})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.restore();
 
-      // 2. Luminous Rising Bokeh Bubbles
-      for (let i = 0; i < this.bokehOrbs.length; i++) {
-        const b = this.bokehOrbs[i];
-        b.x += b.vx;
-        b.y += b.vy;
-        b.phase += 0.03;
-        if (b.y < -b.r) b.y = h + b.r;
-        const flick = 0.6 + Math.sin(b.phase) * 0.4;
-        const hue = ignited && mood.prism ? (b.hue + elapsed * 0.08) % 360 : b.hue;
-        this.drawSoftFlare(
-          ctx, b.x, b.y, b.r,
-          `hsla(${hue}, 90%, 84%, 0.28)`,
-          `hsla(${hue}, 85%, 64%, 0.08)`,
-          b.alpha * flick * 2.3
-        );
-      }
+      // Snow-dusted framing pine boughs at upper corners
+      this.drawPineBoughs(ctx, w, h, diveT);
 
-      // 3. ACT 1 (0..1650ms): Iridescent Swirling Stardust Galaxy Converging at Upper-Left Beacon!
-      if (elapsed < 1800) {
-        const p1 = clamp(elapsed / 1450, 0, 1);
-        const fadeOut = elapsed > 1350 ? clamp(1 - (elapsed - 1350) / 450, 0, 1) : 1;
-        const beacon = this.getCometPos(0);
+      // =======================================================================
+      // ACT 1 (0..1450ms): Upper-Right Sapphire Star -> Mid-Air Gold Comet Dive!
+      // =======================================================================
+      if (elapsed <= 1520) {
+        const u = clamp((elapsed - 120) / 1230, 0, 1);
+        const su = easeInOutSine(u);
+        const startX = w * 0.84, startY = h * 0.14;
+        const endX = cx, endY = cy * 0.98;
+        const cometX = startX + (endX - startX) * su;
+        const cometY = startY + (endY - startY) * su;
+        const ignited = elapsed >= 680;
+        const igniteMix = clamp((elapsed - 650) / 260, 0, 1);
 
-        for (let i = 0; i < this.galaxyMotes.length; i++) {
-          const m = this.galaxyMotes[i];
-          m.angle += m.speed * (1 + p1 * 2.2);
-          const shrink = 1 - easeInOutSine(p1) * 0.88;
-          const r = m.radius * shrink;
-          const gx = cx * (1 - p1) + beacon.x * p1 + Math.cos(m.angle) * r;
-          const gy = cy * (1 - p1) + beacon.y * p1 + Math.sin(m.angle) * r * 0.64;
-          const col = `hsla(${(m.hue + elapsed * 0.08) % 360}, 95%, 78%, 0.85)`;
-          this.drawSoftFlare(ctx, gx, gy, m.size * (1.2 + p1), '#ffffff', col, m.alpha * fadeOut * 0.72);
-        }
-
-        const beaconR = 26 + Math.sin(p1 * Math.PI) * 95;
-        this.drawDiamondGlint(ctx, beacon.x, beacon.y, beaconR * 1.4, elapsed * 0.002, '#9ce8ff', fadeOut);
-      }
-
-      // 4. ACT 2 (1250..3550ms): TWIN-HELIX IRIDESCENT COMET DESCENT + 2350ms SUPERNOVA IGNITION!
-      if (elapsed >= 1200 && elapsed <= 3650) {
-        const u = clamp((elapsed - 1250) / 2200, 0, 1);
-        const smoothU = easeInOutSine(u);
-        const pos = this.getCometPos(smoothU);
-        const activeMood = ignited ? mood : coolPreMood;
-
-        // Trigger Mid-Air Ignition Explosion at 2350ms!
-        if (ignited && !this.ignitedSound) {
-          this.ignitedSound = true;
-          const sndTier = this.tier === 'MYSTERY' ? 'SSR' : this.tier;
-          if (Noel.audio && Noel.audio.playWishIgnition) Noel.audio.playWishIgnition(sndTier);
-
-          // Spawn triple chromatic prism shockwave rings right at the comet ignition point!
-          const ringCols = mood.prism
-            ? ['#ff8ce0', '#7eeeff', '#ffe480']
-            : [mood.haloA, mood.haloB, mood.haloC];
-          ringCols.forEach((rc, idx) => {
-            this.prismRings.push({
-              x: pos.x, y: pos.y, r: 14, maxR: Math.max(w, h) * (0.45 + idx * 0.14),
-              alpha: 0.95, color: rc, delay: idx * 70, born: elapsed
-            });
-          });
-
-          // Burst 70 sparkling iridescent shards outward
-          const burstN = Math.round(58 * mood.intensity);
-          for (let k = 0; k < burstN; k++) {
-            const ang = Math.random() * Math.PI * 2;
-            const spd = 2.0 + Math.random() * (8.5 * mood.intensity);
-            this.silkMotes.push({
-              x: pos.x, y: pos.y,
-              vx: Math.cos(ang) * spd,
-              vy: Math.sin(ang) * spd,
-              life: 1,
-              decay: 0.011 + Math.random() * 0.011,
-              r: 5 + Math.random() * 18,
-              glint: k % 3 === 0,
-              color: mood.ribbon[k % mood.ribbon.length]
-            });
-          }
-        }
-
-        // Emit twin-helix swirling prismatic stardust particles along comet trajectory
-        const emitN = ignited ? Math.round(10 * mood.intensity) : 6;
-        for (let k = 0; k < emitN; k++) {
-          const helixAng = elapsed * 0.018 + k * 1.2;
-          const spread = ignited ? 30 : 18;
-          this.silkMotes.push({
-            x: pos.x + Math.cos(helixAng) * spread * Math.random(),
-            y: pos.y + Math.sin(helixAng) * spread * Math.random(),
-            vx: (Math.random() - 0.5) * 1.4 - 0.6,
-            vy: (Math.random() - 0.5) * 1.4 - 0.4,
-            life: 1,
-            decay: 0.015 + Math.random() * 0.014,
-            r: 4 + Math.random() * 16,
-            glint: Math.random() > 0.72,
-            color: activeMood.ribbon[Math.floor(Math.random() * activeMood.ribbon.length)]
-          });
-        }
-
-        // Lush Twin-Helix Feathered Silk Aurora Tail (ZERO hard strokes!)
-        for (let s = 30; s >= 0; s--) {
-          const tu = clamp(smoothU - s * 0.013, 0, 1);
-          const pt = this.getCometPos(tu);
-          const frac = 1 - s / 30;
-          const waveOffset = Math.sin(tu * 28 - elapsed * 0.012) * 18 * frac;
-          const rad = (ignited ? 68 * mood.intensity : 44) * frac + 8;
-
-          const colA = ignited && mood.prism
-            ? `hsla(${(elapsed * 0.24 + s * 13) % 360}, 96%, 78%, ${frac * 0.48})`
-            : activeMood.haloB;
-          const colB = ignited && mood.prism
-            ? `hsla(${(elapsed * 0.24 + s * 13 + 140) % 360}, 96%, 75%, ${frac * 0.42})`
-            : activeMood.haloC;
-
-          this.drawSoftFlare(ctx, pt.x + waveOffset * 0.6, pt.y + waveOffset, rad, activeMood.haloA, colA, frac * 0.36);
-          this.drawSoftFlare(ctx, pt.x - waveOffset * 0.6, pt.y - waveOffset, rad * 0.78, '#ffffff', colB, frac * 0.28);
-        }
-
-        // Blazing Diamond Comet Head + Chromatic Anamorphic Lens Flare!
-        const headR = ignited ? 140 * mood.intensity : 92;
-        this.drawSoftFlare(ctx, pos.x, pos.y, headR, '#ffffff', activeMood.haloB, 0.96);
-        this.drawDiamondGlint(ctx, pos.x, pos.y, headR * 1.05, elapsed * 0.003, activeMood.haloA, 0.95);
-
-        // Twin orbiting prismatic starlets spiraling around the comet head
-        for (let o = 0; o < (ignited ? 3 : 2); o++) {
-          const ang = elapsed * 0.011 + (o * Math.PI * 2) / (ignited ? 3 : 2);
-          const ox = pos.x + Math.cos(ang) * 52;
-          const oy = pos.y + Math.sin(ang) * 30;
-          this.drawDiamondGlint(ctx, ox, oy, 28, -ang, activeMood.ribbon[o % activeMood.ribbon.length], 0.9);
-        }
-
-        // Soft Horizontal Chromatic Anamorphic Lens Streak
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        const streakW = ignited ? w * 0.78 : w * 0.38;
-        const lg = ctx.createLinearGradient(pos.x - streakW / 2, pos.y, pos.x + streakW / 2, pos.y);
-        lg.addColorStop(0, 'rgba(255,255,255,0)');
-        lg.addColorStop(0.5, activeMood.haloA);
-        lg.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = lg;
-        ctx.filter = 'blur(3px)';
-        ctx.fillRect(pos.x - streakW / 2, pos.y - 3.5, streakW, 7);
-        ctx.restore();
-      }
-
-      // Draw Expanding Chromatic Prism Shockwave Rings
-      for (let i = this.prismRings.length - 1; i >= 0; i--) {
-        const rg = this.prismRings[i];
-        if (elapsed < rg.born + rg.delay) continue;
-        rg.r += (rg.maxR - rg.r) * 0.085 + 6;
-        rg.alpha *= 0.925;
-        if (rg.alpha < 0.02) { this.prismRings.splice(i, 1); continue; }
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = rg.alpha;
-        ctx.strokeStyle = rg.color;
-        ctx.lineWidth = 4 * rg.alpha + 1;
-        ctx.filter = 'blur(2px)';
-        ctx.beginPath();
-        ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // Render Swirling Silk Stardust Motes
-      for (let i = this.silkMotes.length - 1; i >= 0; i--) {
-        const m = this.silkMotes[i];
-        m.x += m.vx;
-        m.y += m.vy;
-        m.vx *= 0.982;
-        m.vy *= 0.982;
-        m.life -= m.decay;
-        if (m.life <= 0) { this.silkMotes.splice(i, 1); continue; }
-        if (m.glint) {
-          this.drawDiamondGlint(ctx, m.x, m.y, m.r * 1.45 * m.life, m.life * 4, m.color, m.life * 0.85);
-        } else {
-          this.drawSoftFlare(ctx, m.x, m.y, m.r * m.life, '#ffffff', m.color, m.life * 0.56);
-        }
-      }
-
-      // 5. ACT 3 & 4 (3350..5300ms): Chromatic Optical Bloom → Grand Artwork Unveiling!
-      if (elapsed >= 3350) {
-        if (!this.impactSound) {
-          this.impactSound = true;
-          const sndTier = this.tier === 'MYSTERY' ? 'SSR' : this.tier;
-          if (Noel.audio && Noel.audio.playWishImpact) Noel.audio.playWishImpact(sndTier);
-
-          // Spawn celebratory chromatic rings + drifting glowing silk petals!
-          const ringCols = mood.prism ? ['#ff8ce0', '#7ceeff', '#ffe480'] : [mood.haloA, mood.haloB];
-          ringCols.forEach((rc, idx) => {
-            this.prismRings.push({
-              x: cx, y: cy, r: 20, maxR: Math.max(w, h) * (0.65 + idx * 0.16),
-              alpha: 0.95, color: rc, delay: idx * 90, born: elapsed
-            });
-          });
-          for (let p = 0; p < 60; p++) {
-            const ang = Math.random() * Math.PI * 2;
-            const spd = 1.5 + Math.random() * 6.5;
-            this.petals.push({
-              x: cx, y: cy,
-              vx: Math.cos(ang) * spd,
-              vy: Math.sin(ang) * spd - 1.2,
-              r: 3 + Math.random() * 7,
+        // Emit twinkling colorful snowflakes & sparks behind comet (exactly like frames 00:50-02:25!)
+        if (u > 0.02 && u < 0.98) {
+          const holidayDots = ignited
+            ? ['#ffe374', '#ff5268', '#52f78e', '#ffffff']
+            : ['#a8e6ff', '#ffffff', '#6ec4ff', '#ffe694'];
+          for (let k = 0; k < (ignited ? 5 : 3); k++) {
+            this.cometSparks.push({
+              x: cometX + (Math.random() - 0.5) * 26,
+              y: cometY + (Math.random() - 0.5) * 26,
+              vx: (startX - endX) * 0.0018 + (Math.random() - 0.5) * 1.4,
+              vy: (startY - endY) * 0.0018 + (Math.random() - 0.5) * 1.4,
+              r: 3.5 + Math.random() * 8,
               rot: Math.random() * Math.PI * 2,
-              vRot: (Math.random() - 0.5) * 0.12,
               life: 1,
-              color: mood.ribbon[p % mood.ribbon.length]
+              decay: 0.018 + Math.random() * 0.015,
+              color: holidayDots[Math.floor(Math.random() * holidayDots.length)],
+              isFlake: Math.random() > 0.42
             });
           }
         }
 
-        // Silky Peak Bloom (3350..4150ms)
-        const bloomAlpha = elapsed < 3660
-          ? clamp((elapsed - 3350) / 310, 0, 1) * 0.88
-          : clamp(1 - (elapsed - 3660) / 760, 0, 1) * 0.88;
-        this.drawSoftFlare(ctx, cx, cy, Math.max(w, h) * 0.72, '#ffffff', mood.haloB, bloomAlpha);
+        // Tapered Luminous Comet Streak (Sapphire -> Molten Gold!)
+        if (u > 0.01) {
+          const tailLen = Math.min(su, 0.55);
+          const tailX = startX + (endX - startX) * (su - tailLen);
+          const tailY = startY + (endY - startY) * (su - tailLen);
 
-        // Rising Glowing Silk Petals
-        for (let i = this.petals.length - 1; i >= 0; i--) {
-          const p = this.petals[i];
-          p.x += p.vx;
-          p.y += p.vy;
-          p.vx *= 0.985;
-          p.vy = p.vy * 0.985 + 0.04;
-          p.rot += p.vRot;
-          p.life -= 0.008;
-          if (p.life <= 0) { this.petals.splice(i, 1); continue; }
-          this.drawDiamondGlint(ctx, p.x, p.y, p.r * 2.1, p.rot, p.color, p.life * 0.85);
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const grad = ctx.createLinearGradient(cometX, cometY, tailX, tailY);
+          grad.addColorStop(0, '#ffffff');
+          grad.addColorStop(0.28, ignited ? theme.cometGlow : '#7ce0ff');
+          grad.addColorStop(0.68, ignited ? 'rgba(255, 174, 58, 0.35)' : 'rgba(62, 168, 255, 0.28)');
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = ignited ? 26 : 16;
+          ctx.lineCap = 'round';
+          ctx.filter = 'blur(4px)';
+          ctx.beginPath();
+          ctx.moveTo(cometX, cometY);
+          ctx.lineTo(tailX, tailY);
+          ctx.stroke();
+
+          ctx.filter = 'none';
+          ctx.lineWidth = ignited ? 8 : 5;
+          ctx.strokeStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(cometX, cometY);
+          ctx.lineTo(tailX, tailY);
+          ctx.stroke();
+          ctx.restore();
         }
 
-        // Act 4 Grand Floating Artwork Unveiling (3680..5300ms)
-        if (elapsed >= 3680) {
-          const pRev = clamp((elapsed - 3680) / 820, 0, 1);
-          const eased = easeOutQuart(pRev);
-          const baseDim = Math.min(w, h);
-          const cardSize = Math.min(320, baseDim * 0.44) * (0.76 + eased * 0.24);
-          const imgX = cx - cardSize / 2;
-          const imgY = cy - cardSize / 2 - 34 + (1 - eased) * 28;
+        // Blazing Star Head + Razor-Crisp Anamorphic Horizontal Lens Flare
+        const headAlpha = clamp(elapsed / 220, 0, 1);
+        const flareColor = ignited ? theme.cometGlow : '#6cd4ff';
+        const headR = ignited ? 95 + igniteMix * 32 : 76;
+        this.drawSoftFlare(ctx, cometX, cometY, headR, '#ffffff', flareColor, 0.96 * headAlpha);
+        this.drawAnamorphicFlare(ctx, cometX, cometY, w * (ignited ? 0.55 : 0.42), ignited ? 6 : 4, flareColor, 0.9 * headAlpha);
+        this.drawFivePointStar(ctx, cometX, cometY, ignited ? 30 : 22, ignited ? 11 : 7, elapsed * 0.002, '#ffffff', flareColor, headAlpha);
+      }
 
-          // Radiant Rotating Prismatic / Gold Halo behind Artwork
-          if (mood.prism) {
-            const hue = (elapsed * 0.18) % 360;
-            this.drawSoftFlare(ctx, cx, cy - 34, cardSize * 1.12, `hsla(${hue}, 96%, 80%, 0.72)`, `hsla(${(hue + 110) % 360}, 92%, 68%, 0.34)`, eased);
+      // Render Comet Trail Snowflakes & Sparkles (persist gracefully into Act 2!)
+      for (let i = this.cometSparks.length - 1; i >= 0; i--) {
+        const sp = this.cometSparks[i];
+        sp.x += sp.vx;
+        sp.y += sp.vy;
+        sp.rot += 0.04;
+        sp.life -= sp.decay;
+        if (sp.life <= 0) { this.cometSparks.splice(i, 1); continue; }
+        if (sp.isFlake) {
+          this.drawSnowflake(ctx, sp.x, sp.y, sp.r, sp.rot, sp.color, sp.life * 0.92);
+        } else {
+          this.drawSoftFlare(ctx, sp.x, sp.y, sp.r * 1.4, '#ffffff', sp.color, sp.life * 0.85);
+        }
+      }
+
+      // =======================================================================
+      // ACT 2 (1350..3450ms): SIGNATURE TRI-COLOR CHRISTMAS RIBBON VORTEX!
+      // (Crimson Red + Luminous Emerald + Molten Gold Spirals, frames 02:50-04:00!)
+      // =======================================================================
+      if (elapsed >= 1320 && elapsed <= 3550) {
+        if (!this.vortexSoundPlayed) {
+          this.vortexSoundPlayed = true;
+          if (Noel.audio && Noel.audio.playWishIgnition) Noel.audio.playWishIgnition(this.tier);
+        }
+
+        const vp = clamp((elapsed - 1350) / 1800, 0, 1); // 0 -> 1 across main vortex
+        const exitFade = elapsed > 3100 ? clamp(1 - (elapsed - 3100) / 450, 0, 1) : 1;
+        const maxR = minDim * (0.2 + easeOutCubic(vp) * 0.44);
+        const spin = elapsed * 0.0046;
+
+        // 1) Swirling Pinwheel Golden Spark Core (like the dense golden spiral at 03:25!)
+        const coreR = minDim * (0.12 + vp * 0.24);
+        for (let i = 0; i < this.vortexSparks.length; i++) {
+          const vs = this.vortexSparks[i];
+          const r = coreR * vs.distFactor * (0.65 + vp * 0.75);
+          const ang = vs.baseAngle + spin * vs.speed - vs.distFactor * 2.4;
+          const sx = cx + Math.cos(ang) * r;
+          const sy = cy + Math.sin(ang) * r * 0.86;
+          const a = (0.4 + 0.6 * (1 - vs.distFactor * 0.5)) * clamp(vp * 3, 0, 1) * exitFade;
+
+          if (vs.isFlake) {
+            this.drawSnowflake(ctx, sx, sy, 6 + vs.size * 2.2, ang, '#fff8de', a * 0.9);
           } else {
-            this.drawSoftFlare(ctx, cx, cy - 34, cardSize * 1.05, mood.haloA, mood.haloB, eased * 0.72);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.fillStyle = i % 5 === 0 ? '#ffffff' : (i % 7 === 0 ? theme.vortexColors[0] : '#ffe27c');
+            ctx.globalAlpha = a;
+            ctx.beginPath();
+            ctx.arc(sx, sy, vs.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        // 2) 6 Sweeping Tapered Luminous Holiday Ribbons (Red · Green · Gold!)
+        const ribCount = 6;
+        for (let arm = 0; arm < ribCount; arm++) {
+          const baseAng = (arm / ribCount) * Math.PI * 2 + spin * (arm % 2 === 0 ? 1 : 0.88);
+          const color = theme.vortexColors[arm % theme.vortexColors.length];
+          const segs = 26;
+
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.lineCap = 'round';
+          for (let s = 1; s <= segs; s++) {
+            const f0 = (s - 1) / segs;
+            const f1 = s / segs;
+            const r0 = maxR * (0.12 + Math.pow(f0, 1.15) * 0.95);
+            const r1 = maxR * (0.12 + Math.pow(f1, 1.15) * 0.95);
+            const a0 = baseAng - f0 * 2.35;
+            const a1 = baseAng - f1 * 2.35;
+            const x0 = cx + Math.cos(a0) * r0;
+            const y0 = cy + Math.sin(a0) * r0 * (0.88 + Math.sin(arm + vp * 2) * 0.08);
+            const x1 = cx + Math.cos(a1) * r1;
+            const y1 = cy + Math.sin(a1) * r1 * (0.88 + Math.sin(arm + vp * 2) * 0.08);
+
+            const taper = Math.sin(f1 * Math.PI);
+            const alpha = taper * 0.86 * clamp(vp * 4, 0, 1) * exitFade;
+
+            // Soft colored outer ribbon glow
+            ctx.strokeStyle = color;
+            ctx.globalAlpha = alpha * 0.52;
+            ctx.lineWidth = (18 * taper + 3) * (0.7 + vp * 0.5);
+            ctx.beginPath();
+            ctx.moveTo(x0, y0);
+            ctx.lineTo(x1, y1);
+            ctx.stroke();
+
+            // Crisp luminous satin core ribbon
+            ctx.strokeStyle = '#fff9e6';
+            ctx.globalAlpha = alpha * 0.72;
+            ctx.lineWidth = (5.5 * taper + 1.2) * (0.7 + vp * 0.4);
+            ctx.beginPath();
+            ctx.moveTo(x0, y0);
+            ctx.lineTo(x1, y1);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          // Orbiting Golden 5-Point Star-Comets at 3 Alternate Spiral Arm Tips (like frames 02:75-03:75!)
+          if (arm % 2 === 0) {
+            const tipAng = baseAng - 1.95;
+            const tipR = maxR * 0.88;
+            const tx = cx + Math.cos(tipAng) * tipR;
+            const ty = cy + Math.sin(tipAng) * tipR * 0.88;
+            const starA = clamp(vp * 3, 0, 1) * exitFade;
+            this.drawSoftFlare(ctx, tx, ty, 52, '#ffffff', '#ffe072', 0.88 * starA);
+            this.drawAnamorphicFlare(ctx, tx, ty, 130, 3.2, '#ffe072', 0.65 * starA);
+            this.drawFivePointStar(ctx, tx, ty, 20 * (0.8 + vp * 0.4), 8 * (0.8 + vp * 0.4), tipAng, '#fff9d6', '#ffd258', starA);
+          }
+        }
+
+        // 3) Swelling Blazing Center Core Leading into Supernova Burst
+        const swell = vp > 0.72 ? Math.pow((vp - 0.72) / 0.28, 2) : 0;
+        const centerR = minDim * (0.14 + vp * 0.14 + swell * 0.38);
+        this.drawSoftFlare(ctx, cx, cy, centerR, '#ffffff', theme.sunburstB, (0.85 + swell * 0.15) * exitFade);
+      }
+
+      // =======================================================================
+      // ACT 3 & 4 (3150..5800ms): VOLUMETRIC GOLDEN SUNBURST + WINGED WREATH
+      // + HERO PRIZE UNVEILING + RISING GOLDEN SNOWFLAKES + 5-STAR BELL TITLE!
+      // =======================================================================
+      if (elapsed >= 3120) {
+        if (!this.impactSoundPlayed) {
+          this.impactSoundPlayed = true;
+          if (Noel.audio && Noel.audio.playWishImpact) Noel.audio.playWishImpact(this.tier);
+
+          // Spawn rising gleaming golden snowflakes bursting from the prize chest (frames 08:50-09:75!)
+          for (let f = 0; f < 28; f++) {
+            this.risingFlakes.push({
+              x: cx + (Math.random() - 0.5) * minDim * 0.34,
+              y: cy + (Math.random() - 0.5) * minDim * 0.2,
+              vx: (Math.random() - 0.5) * 1.9,
+              vy: -0.9 - Math.random() * 2.4,
+              r: 6 + Math.random() * 14,
+              rot: Math.random() * Math.PI * 2,
+              vRot: (Math.random() - 0.5) * 0.04,
+              alpha: 0.55 + Math.random() * 0.45,
+              gold: f % 3 !== 0
+            });
+          }
+        }
+
+        const pBurst = clamp((elapsed - 3150) / 850, 0, 1);
+        const heroY = cy - (isNarrow ? 34 : 24);
+
+        // 1) 36 Rotating Volumetric Golden Sunburst Rays (frames 04:25-05:50!)
+        const rayStrength = elapsed < 4400
+          ? clamp((elapsed - 3120) / 380, 0, 1) * (1 - clamp((elapsed - 4050) / 1400, 0, 0.42))
+          : 0.58;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.translate(cx, heroY);
+        const rayCount = 36;
+        for (let i = 0; i < rayCount; i++) {
+          const ang = (i / rayCount) * Math.PI * 2 + elapsed * 0.00024;
+          const isThick = i % 3 === 0;
+          const len = Math.max(w, h) * (isThick ? 0.72 : 0.46) * (0.4 + easeOutCubic(pBurst) * 0.65);
+          const spread = isThick ? 0.036 : 0.016;
+          const rg = ctx.createLinearGradient(0, 0, Math.cos(ang) * len, Math.sin(ang) * len);
+          rg.addColorStop(0, theme.sunburstA);
+          rg.addColorStop(0.35, theme.sunburstB);
+          rg.addColorStop(0.7, theme.sunburstC);
+          rg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = rg;
+          ctx.globalAlpha = (isThick ? 0.34 : 0.22) * rayStrength;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(ang - spread) * len, Math.sin(ang - spread) * len);
+          ctx.lineTo(Math.cos(ang + spread) * len, Math.sin(ang + spread) * len);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // 2) Winged Golden Christmas Wreath & Twin-Bells Emblem (frames 04:25-06:75!)
+        if (this.wreathImg.complete && this.wreathImg.naturalWidth > 0) {
+          const wreathScale = 0.66 + easeOutQuart(pBurst) * 0.38;
+          const wreathSize = Math.min(isNarrow ? 340 : 470, minDim * 0.66) * wreathScale;
+          const wreathAlpha = clamp((elapsed - 3180) / 420, 0, 1);
+
+          // Prismatic or Golden Aura behind the Winged Wreath
+          if (theme.prism) {
+            const hue = (elapsed * 0.16) % 360;
+            this.drawSoftFlare(ctx, cx, heroY, wreathSize * 0.72, `hsla(${hue}, 96%, 82%, 0.56)`, `hsla(${(hue + 110) % 360}, 90%, 66%, 0.25)`, wreathAlpha);
+          } else {
+            this.drawSoftFlare(ctx, cx, heroY, wreathSize * 0.72, theme.sunburstA, theme.sunburstB, wreathAlpha * 0.62);
           }
 
           ctx.save();
-          ctx.globalAlpha = eased;
-          const r = 24;
+          ctx.globalAlpha = wreathAlpha;
+          ctx.drawImage(this.wreathImg, cx - wreathSize / 2, heroY - wreathSize / 2, wreathSize, wreathSize);
+          ctx.restore();
+        }
+
+        // 3) Act 4 Hero Prize Artwork Rising Front-and-Center Inside the Wreath (4050..5800ms!)
+        if (elapsed >= 4000) {
+          const pPrize = clamp((elapsed - 4000) / 720, 0, 1);
+          const easedP = easeOutQuart(pPrize);
+          const cardSize = Math.min(isNarrow ? 196 : 258, minDim * 0.38) * (0.72 + easedP * 0.28);
+          const imgX = cx - cardSize / 2;
+          const imgY = heroY - cardSize / 2 + 12 + (1 - easedP) * 26;
+
+          // Golden glow bursting out behind the prize artwork (like opening chest glow!)
+          this.drawSoftFlare(ctx, cx, heroY + 6, cardSize * 0.96, '#fffdf0', theme.sunburstB, easedP * 0.78);
+
+          // Rounded Framed Prize Artwork
+          ctx.save();
+          ctx.globalAlpha = easedP;
+          const rad = 22;
           ctx.beginPath();
-          ctx.moveTo(imgX + r, imgY);
-          ctx.arcTo(imgX + cardSize, imgY, imgX + cardSize, imgY + cardSize, r);
-          ctx.arcTo(imgX + cardSize, imgY + cardSize, imgX, imgY + cardSize, r);
-          ctx.arcTo(imgX, imgY + cardSize, imgX, imgY, r);
-          ctx.arcTo(imgX, imgY, imgX + cardSize, imgY, r);
+          ctx.moveTo(imgX + rad, imgY);
+          ctx.arcTo(imgX + cardSize, imgY, imgX + cardSize, imgY + cardSize, rad);
+          ctx.arcTo(imgX + cardSize, imgY + cardSize, imgX, imgY + cardSize, rad);
+          ctx.arcTo(imgX, imgY + cardSize, imgX, imgY, rad);
+          ctx.arcTo(imgX, imgY, imgX + cardSize, imgY, rad);
           ctx.closePath();
 
           if (this.prizeImg && this.prizeImg.complete && this.prizeImg.naturalWidth > 0) {
@@ -582,35 +736,104 @@
             ctx.restore();
           }
 
-          ctx.strokeStyle = mood.prism
-            ? `hsla(${(elapsed * 0.22) % 360}, 95%, 78%, 0.95)`
-            : mood.haloA;
-          ctx.lineWidth = mood.prism ? 3 : 2.2;
+          // Luxurious Gold / Iridescent Rim Border
+          ctx.strokeStyle = theme.prism
+            ? `hsla(${(elapsed * 0.22) % 360}, 95%, 80%, 0.96)`
+            : '#ffe494';
+          ctx.lineWidth = theme.prism ? 3.5 : 2.8;
           ctx.stroke();
           ctx.restore();
 
-          // Editorial Title & Rank Badge below Artwork
-          const txtAlpha = clamp((elapsed - 3980) / 420, 0, 1);
+          // Top Golden Medallion Pill Badge (just like "(★ 1/1)" in frames 06:25-08:25!)
+          const badgeY = imgY - 22;
+          const pillText = theme.pillText;
           ctx.save();
-          ctx.globalAlpha = txtAlpha;
+          ctx.globalAlpha = easedP;
+          ctx.font = `600 ${isNarrow ? 12 : 13.5}px "Noto Sans SC", "PingFang SC", sans-serif`;
+          const tw = ctx.measureText(pillText).width + 28;
+          const th = 28;
+          const bx = cx - tw / 2;
+          const by = badgeY - th / 2;
+          ctx.fillStyle = 'rgba(20, 14, 10, 0.84)';
+          ctx.strokeStyle = '#f8d882';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(bx, by, tw, th, 14) : ctx.rect(bx, by, tw, th);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#fff5d0';
           ctx.textAlign = 'center';
-
-          const isNarrow = w < 520;
-          ctx.fillStyle = mood.haloA;
-          ctx.font = `500 ${isNarrow ? 13 : 16}px "Noto Serif SC", "Songti SC", Georgia, serif`;
-          ctx.fillText(mood.title, cx, imgY + cardSize + 36);
-
-          ctx.fillStyle = '#fffaf0';
-          ctx.shadowColor = mood.haloB;
-          ctx.shadowBlur = 24;
-          ctx.font = `700 ${isNarrow ? 26 : 36}px "Noto Serif SC", "Songti SC", Georgia, serif`;
-          ctx.fillText((this.record && this.record.prizeName) || '', cx, imgY + cardSize + (isNarrow ? 74 : 84));
-
-          ctx.shadowBlur = 12;
-          ctx.fillStyle = mood.haloA;
-          ctx.font = `600 ${isNarrow ? 14 : 16}px "Noto Sans SC", "PingFang SC", sans-serif`;
-          ctx.fillText(mood.rankLabel, cx, imgY + cardSize + (isNarrow ? 106 : 120));
+          ctx.textBaseline = 'middle';
+          ctx.fillText(pillText, cx, badgeY + 1);
           ctx.restore();
+
+          // Rising Glowing Golden Snowflakes Bursting Upward Around the Artwork (frames 08:50-09:75!)
+          for (let i = 0; i < this.risingFlakes.length; i++) {
+            const rf = this.risingFlakes[i];
+            rf.x += rf.vx;
+            rf.y += rf.vy;
+            rf.rot += rf.vRot;
+            rf.vx *= 0.99;
+            if (rf.y < heroY - cardSize * 1.4) {
+              rf.y = heroY + cardSize * 0.15;
+              rf.x = cx + (Math.random() - 0.5) * cardSize * 0.9;
+            }
+            this.drawSnowflake(ctx, rf.x, rf.y, rf.r, rf.rot, rf.gold ? '#ffe484' : '#ffffff', rf.alpha * easedP);
+          }
+
+          // 4) Signature 5-Star Arch + Twin Golden Bells + Ornate Diamond Rule + Gold Serif Title!
+          const titleAlpha = clamp((elapsed - 4250) / 480, 0, 1);
+          if (titleAlpha > 0.01) {
+            const lockupY = imgY + cardSize + (isNarrow ? 42 : 52);
+            ctx.save();
+            ctx.globalAlpha = titleAlpha;
+
+            // Arched Stars Above Twin Bells
+            const starN = theme.starCount;
+            for (let s = 0; s < starN; s++) {
+              const offset = s - (starN - 1) / 2;
+              const sx = cx + offset * (isNarrow ? 18 : 22);
+              const sy = lockupY - 18 + Math.abs(offset) * 4.5;
+              const sr = s === Math.floor(starN / 2) ? (isNarrow ? 9.5 : 11) : (isNarrow ? 7 : 8);
+              this.drawFivePointStar(ctx, sx, sy, sr, sr * 0.45, 0, '#ffe896', '#ffffff', titleAlpha);
+            }
+            this.drawMiniTwinBells(ctx, cx, lockupY + 1, isNarrow ? 0.62 : 0.74, titleAlpha);
+
+            // Ornate Gold Diamond Divider Line
+            const lineW = isNarrow ? 105 : 150;
+            const lg = ctx.createLinearGradient(cx - lineW, lockupY + 20, cx + lineW, lockupY + 20);
+            lg.addColorStop(0, 'rgba(248, 214, 118, 0)');
+            lg.addColorStop(0.5, 'rgba(255, 240, 190, 0.92)');
+            lg.addColorStop(1, 'rgba(248, 214, 118, 0)');
+            ctx.strokeStyle = lg;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(cx - lineW, lockupY + 20);
+            ctx.lineTo(cx + lineW, lockupY + 20);
+            ctx.stroke();
+
+            // Gleaming Embossed Gold Prize Title
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'alphabetic';
+            ctx.shadowColor = theme.sunburstB;
+            ctx.shadowBlur = 22;
+            const titleGrad = ctx.createLinearGradient(0, lockupY + 28, 0, lockupY + 68);
+            titleGrad.addColorStop(0, '#fffef5');
+            titleGrad.addColorStop(0.55, '#fae090');
+            titleGrad.addColorStop(1, '#d19232');
+            ctx.fillStyle = titleGrad;
+            ctx.font = `700 ${isNarrow ? 25 : 34}px "Noto Serif SC", "Songti SC", Georgia, serif`;
+            ctx.fillText((this.record && this.record.prizeName) || '', cx, lockupY + (isNarrow ? 54 : 60));
+
+            ctx.restore();
+          }
+        }
+
+        // Peak White-Gold Supernova Flash Transition at 3150..3650ms
+        if (elapsed <= 3750) {
+          const fp = (elapsed - 3120) / 630;
+          const fAlpha = Math.sin(clamp(fp, 0, 1) * Math.PI) * 0.86;
+          this.drawSoftFlare(ctx, cx, heroY, Math.max(w, h) * 0.85, '#ffffff', theme.sunburstB, fAlpha);
         }
       }
     }

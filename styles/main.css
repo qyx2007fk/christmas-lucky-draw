@@ -30,6 +30,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 html, body {
+  position: relative;
   margin: 0;
   padding: 0;
   min-height: 100%;
@@ -56,7 +57,7 @@ button { cursor: pointer; }
 ::-webkit-scrollbar-thumb { background: rgba(223, 192, 141, 0.26); border-radius: 999px; }
 
 /* ==========================================================================
-   1. OPENING CURTAIN SEQUENCE (Minimal, Silky Parisian Cinema)
+   1. CINEMATIC PHOTOGRAPHIC & STARLIGHT OPENING SEQUENCE (Zero CSS Curtains!)
    ========================================================================== */
 .intro-overlay {
   position: fixed;
@@ -65,77 +66,74 @@ button { cursor: pointer; }
   display: grid;
   place-items: center;
   overflow: hidden;
-  transition: opacity 0.85s ease, visibility 0.85s;
+  transition: opacity 0.65s ease, visibility 0.65s;
 }
 .intro-overlay.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
 
-.intro-curtain {
+.intro-canvas {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 52%;
-  background:
-    repeating-linear-gradient(90deg, rgba(255,236,196,0.025) 0px, rgba(0,0,0,0.34) 44px, rgba(96,14,28,0.2) 86px, rgba(0,0,0,0.38) 128px),
-    radial-gradient(ellipse at 50% 45%, #230c14 0%, #0a0910 60%, #05070c 100%);
-  transition: transform 1.45s cubic-bezier(0.76, 0, 0.24, 1);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
   z-index: 1;
 }
-.intro-curtain-left { left: 0; border-right: 0.5px solid rgba(245, 226, 194, 0.4); }
-.intro-curtain-right { right: 0; border-left: 0.5px solid rgba(245, 226, 194, 0.4); }
-.intro-overlay.is-parting .intro-curtain-left { transform: translateX(-106%); }
-.intro-overlay.is-parting .intro-curtain-right { transform: translateX(106%); }
 
 .intro-center-stage {
   position: relative;
   z-index: 3;
+  margin-top: 176px;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   transition: opacity 0.65s ease, transform 0.85s ease;
 }
-.intro-overlay.is-parting .intro-center-stage { opacity: 0; transform: scale(1.08); }
+.intro-overlay.is-parting .intro-center-stage { opacity: 0; transform: translateY(-10px) scale(1.04); }
 
 .intro-en {
   font-family: var(--font-latin);
   font-style: italic;
-  font-size: 16px;
+  font-size: 15px;
   letter-spacing: 0.36em;
   color: var(--gold-soft);
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.85);
   opacity: 0;
-  animation: fadeSlideIn 0.85s 0.15s ease forwards;
+  animation: fadeSlideIn 0.85s 0.25s ease forwards;
 }
 .intro-cn {
   font-family: var(--font-serif);
-  font-size: clamp(32px, 5vw, 52px);
+  font-size: clamp(32px, 4.8vw, 50px);
   font-weight: 600;
   letter-spacing: 0.36em;
   padding-left: 0.36em;
-  background: linear-gradient(180deg, #fffdf8 0%, #f1d6a7 60%, #be9452 100%);
+  background: linear-gradient(180deg, #fffdf8 0%, #f5daa5 58%, #be8d42 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  filter: drop-shadow(0 6px 24px rgba(0, 0, 0, 0.85));
   opacity: 0;
-  animation: fadeSlideIn 0.95s 0.32s ease forwards;
+  animation: fadeSlideIn 0.9s 0.42s ease forwards;
 }
 .intro-rule {
   width: 0;
-  height: 0.5px;
+  height: 0.6px;
   background: linear-gradient(90deg, transparent, var(--gold-soft), transparent);
-  animation: growRule 0.85s 0.5s ease forwards;
+  animation: growRule 0.8s 0.6s ease forwards;
 }
 @keyframes growRule { to { width: 220px; } }
 .intro-sub {
   font-family: var(--font-latin);
-  font-size: 12px;
+  font-size: 11.5px;
   letter-spacing: 0.34em;
-  color: var(--pearl-muted);
+  color: var(--pearl-soft);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
   opacity: 0;
-  animation: fadeSlideIn 0.85s 0.68s ease forwards;
+  animation: fadeSlideIn 0.8s 0.72s ease forwards;
 }
 @keyframes fadeSlideIn {
-  from { opacity: 0; transform: translateY(12px); filter: blur(4px); }
+  from { opacity: 0; transform: translateY(10px); filter: blur(4px); }
   to { opacity: 1; transform: translateY(0); filter: blur(0); }
 }
 
@@ -170,8 +168,13 @@ button { cursor: pointer; }
   height: 100%;
   object-fit: cover;
   transform: scale(1.06);
-  will-change: transform;
+  will-change: transform, filter;
   filter: brightness(0.92) contrast(1.04) saturate(1.08);
+  transition: transform 1.65s cubic-bezier(0.22, 1, 0.36, 1), filter 1.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.palace-img.is-intro-blur {
+  transform: scale(1.18);
+  filter: blur(15px) brightness(0.45) contrast(1.06) saturate(1.18);
 }
 .palace-godrays {
   position: absolute;
@@ -198,18 +201,38 @@ button { cursor: pointer; }
 .canvas-celebration { z-index: 95; }
 
 .north-star-trigger {
-  position: fixed;
-  top: 18px;
-  right: 18px;
-  z-index: 30;
-  background: transparent;
-  border: none;
-  padding: 4px;
-  opacity: 0.78;
-  transition: transform 0.35s ease, opacity 0.25s;
+  position: absolute;
+  top: 24px;
+  right: 26px;
+  z-index: 25;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(9, 13, 22, 0.24);
+  border: 0.5px solid rgba(245, 226, 194, 0.18);
+  backdrop-filter: blur(6px);
+  padding: 0;
+  opacity: 0.88;
+  transition: transform 0.35s ease, opacity 0.25s, top 0.3s ease, background 0.25s;
   animation: floatGentle 5.5s ease-in-out infinite;
 }
-.north-star-trigger:hover { opacity: 1; transform: scale(1.24) rotate(22deg); }
+.north-star-trigger:hover {
+  opacity: 1;
+  background: rgba(245, 226, 194, 0.16);
+  border-color: rgba(245, 226, 194, 0.55);
+  transform: scale(1.18) rotate(22deg);
+}
+/* Place North Star in open starry dome sky below desktop nav — zero UI overlap! */
+body.is-hall-view .north-star-trigger {
+  top: 94px;
+  right: 28px;
+}
+/* Hide North Star cleanly inside Admin Console */
+body.is-admin-view .north-star-trigger {
+  display: none;
+}
 
 @keyframes floatGentle {
   0%, 100% { transform: translateY(0); }
@@ -429,6 +452,47 @@ button { cursor: pointer; }
   color: var(--pearl);
 }
 .glass-pill-input-wrap input::placeholder { color: var(--pearl-muted); }
+
+/* Homepage Discreet Utility Dock (Music Box Preset Picker & Admin Portal) */
+.login-utility-dock {
+  margin-top: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.dock-glass-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 0.5px solid rgba(245, 226, 194, 0.24);
+  background: rgba(9, 13, 22, 0.48);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--pearl-soft);
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  transition: all 0.22s ease;
+}
+.dock-glass-btn:hover {
+  border-color: var(--champagne);
+  color: var(--champagne);
+  background: rgba(245, 226, 194, 0.14);
+}
+.dock-glass-btn.active-on {
+  border-color: rgba(110, 219, 184, 0.58);
+  background: rgba(24, 92, 74, 0.38);
+  color: #d6fff0;
+}
+
+.nav-caret {
+  font-size: 10px;
+  opacity: 0.72;
+  margin-left: -1px;
+}
 
 /* ==========================================================================
    5. VIEW 2: BOUTIQUE DRAW SANCTUARY, 5-PRIZE GALLERY & LIVE LEADERBOARD
@@ -931,6 +995,7 @@ button { cursor: pointer; }
 .boutique-footer {
   display: flex;
   justify-content: center;
+  align-items: center;
   gap: 10px;
   flex-wrap: wrap;
   font-size: 12px;
@@ -938,6 +1003,18 @@ button { cursor: pointer; }
   padding-top: 4px;
 }
 .boutique-footer kbd { padding: 1px 6px; border-radius: 4px; background: rgba(255,255,255,0.07); border: 0.5px solid var(--hairline); color: var(--champagne); }
+.footer-admin-btn {
+  border: none;
+  background: transparent;
+  padding: 2px 6px;
+  font-size: 12px;
+  color: var(--pearl-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(245, 226, 194, 0.26);
+  transition: color 0.2s;
+}
+.footer-admin-btn:hover { color: var(--champagne); }
 
 /* ==========================================================================
    8. FULLSCREEN PAINTERLY CINEMA, REVEAL MODAL & PERSONAL WALLET
@@ -1241,17 +1318,195 @@ button { cursor: pointer; }
 .mini-danger-btn, .mini-danger-inline { padding: 6px 12px; border-radius: 999px; border: 0.5px solid rgba(242,120,139,0.45); background: rgba(142,27,47,0.22); color: #ffc5cf; font-size: 11.5px; white-space: nowrap; }
 .mini-danger-btn:hover, .mini-danger-inline:hover { background: rgba(184,29,51,0.42); }
 
-/* Stealth Owner Gate Dialog */
+/* Multi-Track Christmas Music Box Popover */
+.music-popover-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(4, 7, 13, 0.62);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  animation: fadeIn 0.2s ease;
+}
+.music-box-popover {
+  width: min(100%, 440px);
+  padding: 22px 22px 20px;
+  border-radius: 24px;
+  background: linear-gradient(175deg, rgba(14, 20, 32, 0.96), rgba(7, 10, 18, 0.98));
+  border: 0.8px solid var(--hairline-strong);
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.78);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: riseIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.music-pop-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.music-pop-title {
+  margin: 3px 0 0;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--champagne);
+}
+.music-pop-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 0.5px solid var(--hairline);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--pearl-soft);
+  font-size: 12px;
+  display: grid;
+  place-items: center;
+}
+.music-pop-close:hover { background: var(--crimson-velvet); color: #fff; }
+
+.music-transport-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 15px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(216, 179, 119, 0.14), rgba(142, 27, 47, 0.18));
+  border: 0.6px solid rgba(245, 226, 194, 0.34);
+}
+.music-now-info { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1; }
+.music-eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2.5px;
+  height: 18px;
+  width: 18px;
+  flex-shrink: 0;
+}
+.music-eq-bars span {
+  display: block;
+  width: 3px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--gold-soft);
+  opacity: 0.55;
+  transition: height 0.2s;
+}
+.music-eq-bars.is-playing span {
+  opacity: 1;
+  background: linear-gradient(180deg, #fff5d0, #d8a246);
+  animation: eqPulse 0.85s ease-in-out infinite alternate;
+}
+.music-eq-bars.is-playing span:nth-child(2) { animation-delay: 0.18s; }
+.music-eq-bars.is-playing span:nth-child(3) { animation-delay: 0.36s; }
+.music-eq-bars.is-playing span:nth-child(4) { animation-delay: 0.12s; }
+@keyframes eqPulse {
+  from { height: 4px; }
+  to { height: 18px; }
+}
+.music-now-text { min-width: 0; }
+.music-now-text strong { display: block; font-family: var(--font-serif); font-size: 15px; color: var(--pearl); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.music-now-text small { display: block; font-size: 11px; color: var(--pearl-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+
+.music-transport-btns { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.transport-icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 0.5px solid var(--hairline);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--champagne);
+  font-size: 16px;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+}
+.transport-icon-btn:hover { background: rgba(245, 226, 194, 0.18); }
+.transport-play-btn {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 0.5px solid rgba(255, 244, 214, 0.72);
+  background: linear-gradient(135deg, #f3dca8, #cfa45e);
+  color: #1c1306;
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.music-track-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+.music-track-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 13px;
+  border-radius: 13px;
+  border: 0.5px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.025);
+  text-align: left;
+  transition: all 0.2s ease;
+}
+.music-track-row:hover {
+  background: rgba(245, 226, 194, 0.09);
+  border-color: rgba(245, 226, 194, 0.28);
+}
+.music-track-row.is-active {
+  background: rgba(245, 226, 194, 0.14);
+  border-color: rgba(245, 226, 194, 0.5);
+}
+.music-track-row.is-playing {
+  background: linear-gradient(120deg, rgba(24, 92, 74, 0.34), rgba(216, 179, 119, 0.16));
+  border-color: rgba(110, 219, 184, 0.56);
+}
+.track-num {
+  font-family: var(--font-latin);
+  font-size: 14px;
+  color: var(--gold-muted);
+  width: 22px;
+  flex-shrink: 0;
+}
+.music-track-row.is-active .track-num { color: var(--champagne); }
+.track-meta { flex: 1; min-width: 0; }
+.track-meta strong { display: block; font-size: 13.5px; color: var(--pearl); font-weight: 500; }
+.track-meta small { display: block; font-size: 11px; color: var(--pearl-muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.track-status {
+  font-size: 11px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 0.5px solid rgba(245, 226, 194, 0.24);
+  color: var(--champagne);
+  flex-shrink: 0;
+}
+.music-track-row.is-playing .track-status {
+  border-color: rgba(110, 219, 184, 0.6);
+  color: #b4fce3;
+}
+
+/* Owner Admin Gate Dialog */
 .sentinel-vault-dialog {
   position: relative;
-  width: min(100%, 380px);
-  padding: 32px 28px;
+  width: min(100%, 392px);
+  padding: 30px 28px 28px;
   border-radius: 24px;
   background: rgba(8, 12, 20, 0.96);
   border: 0.8px solid var(--hairline-strong);
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.78);
   text-align: center;
 }
-.vault-gate-title { margin: 8px 0 18px; font-family: var(--font-serif); font-size: 21px; color: var(--champagne); }
+.vault-gate-title { margin: 8px 0 6px; font-family: var(--font-serif); font-size: 22px; color: var(--champagne); }
+.vault-gate-sub { margin: 0 0 18px; font-size: 12px; color: var(--pearl-muted); }
 .sentinel-key-input {
   width: 100%;
   padding: 12px 16px;
@@ -1285,13 +1540,19 @@ button { cursor: pointer; }
 }
 
 @media (max-width: 640px) {
-  /* Opening Curtain Mobile Portrait */
+  /* Opening Sequence Mobile Portrait */
+  .intro-center-stage { margin-top: 142px; }
   .intro-en { font-size: 13px; letter-spacing: 0.24em; }
   .intro-cn { font-size: 34px; letter-spacing: 0.26em; padding-left: 0.26em; }
   .intro-sub { font-size: 10.5px; letter-spacing: 0.22em; padding: 0 22px; }
   .intro-skip-btn { bottom: calc(20px + env(safe-area-inset-bottom)); right: 18px; padding: 7px 15px; font-size: 12px; }
 
-  .north-star-trigger { top: max(12px, env(safe-area-inset-top)); right: 12px; }
+  .north-star-trigger { top: max(12px, env(safe-area-inset-top)); right: 14px; width: 36px; height: 36px; }
+  body.is-hall-view .north-star-trigger { top: max(12px, env(safe-area-inset-top)); right: 14px; }
+
+  .music-box-popover { padding: 18px 16px 16px; border-radius: 20px; }
+  .music-transport-card { flex-direction: column; align-items: stretch; gap: 10px; }
+  .music-transport-btns { justify-content: flex-end; }
 
   /* View 1: Editorial Mobile Portrait Login */
   .view-login {
