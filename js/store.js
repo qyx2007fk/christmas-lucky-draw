@@ -1,5 +1,6 @@
 /* ==========================================================================
-   Noël · 圣诞奇遇 — Name-Only Auth, Silent IP/Geo Guard & Exact 50-Prize Pool
+   Noël · 圣诞奇遇 — Real-Time Supabase Cloud Sync, Silent IP/Geo Guard
+   & Atomic 50-Prize Pool
    MYSTERY (1), SSR ¥30 (1), SR ¥0.91 (3), R ¥0.08 (5), N 滚木 (40)
    ========================================================================== */
 
@@ -8,6 +9,11 @@
 
   const DB_KEY = 'maison_noel_gala_db_v6';
   const SESSION_KEY = 'maison_noel_gala_session_v6';
+
+  // Built-in public Supabase config (safe for static frontend with RLS + RPCs)
+  // Embedded so every phone/device auto-syncs immediately with zero manual setup.
+  const DEFAULT_SUPABASE_URL = 'https://pxlkcegfghcapcvhioth.supabase.co';
+  const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_jSKzrKsbLW2EFPs5ZF_GIQ__fbEsunF';
 
   // Pre-hashed salted SHA-256 of owner admin password (zero plaintext in public source!)
   const LEGACY_OWNER_KEY_HASH = '050a117c909727e448e3fc4add8fe09fc364a66f822222fb291a92bd61a50247';
@@ -162,6 +168,23 @@
 
   function pickFortune() { return FORTUNES[Math.floor(Math.random() * FORTUNES.length)]; }
 
+  function normalizeSupabaseUrl(url) {
+    return String(url || '').trim().replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
+  }
+
+  // Support both modern Supabase Publishable Keys (sb_publishable_...) AND legacy JWT anon keys (eyJ...)
+  function buildSupabaseHeaders(apiKey) {
+    const key = String(apiKey || '').trim();
+    const headers = {
+      'Content-Type': 'application/json',
+      apikey: key
+    };
+    if (key.startsWith('eyJ') && key.split('.').length === 3) {
+      headers.Authorization = `Bearer ${key}`;
+    }
+    return headers;
+  }
+
   async function hashKey(secret) {
     const normalized = `NOEL_SENTINEL::${String(secret || '').trim()}`;
     if (global.crypto && global.crypto.subtle) {
@@ -182,8 +205,9 @@
       consumeStock: true,
       ipLockEnabled: true,
       sfxEnabled: true,
-      supabaseUrl: '',
-      supabaseAnonKey: '',
+      supabaseUrl: DEFAULT_SUPABASE_URL,
+      supabaseAnonKey: DEFAULT_SUPABASE_ANON_KEY,
+      cloudDisabledManually: false,
       prizes: deepClone(DEFAULT_PRIZES),
       users: {},
       draws: [],
@@ -196,6 +220,57 @@
     };
   }
 
+  function normalizePrize(p) {
+    const def = DEFAULT_PRIZES.find((d) => d.id === p.id) || DEFAULT_PRIZES[DEFAULT_PRIZES.length - 1];
+    return {
+      id: p.id || def.id,
+      name: p.name || def.name,
+      shortName: p.shortName || p.short_name || def.shortName,
+      tier: p.tier || def.tier,
+      kind: p.kind || def.kind,
+      amount: Number(p.amount !== undefined ? p.amount : def.amount) || 0,
+      weight: Math.max(0, Number(p.weight !== undefined ? p.weight : def.weight) || 0),
+      stock: Number(p.stock !== undefined ? p.stock : def.stock),
+      maxStock: Number(p.maxStock !== undefined ? p.maxStock : (p.max_stock !== undefined ? p.max_stock : def.maxStock)),
+      image: p.image || def.image,
+      desc: p.desc !== undefined ? p.desc : (p.description !== undefined ? p.description : def.desc),
+      claimNote: p.claimNote || p.claim_note || def.claimNote
+    };
+  }
+
+  function normalizeCloudDraw(cd, prizesList) {
+    if (!cd) return null;
+    const ts = new Date(cd.createdAt || cd.created_at || Date.now()).getTime() || Date.now();
+    const list = Array.isArray(prizesList) && prizesList.length > 0 ? prizesList : DEFAULT_PRIZES;
+    const prizeId = cd.prizeId || cd.prize_id;
+    const matchPrize = list.find((p) => p.id === prizeId) || DEFAULT_PRIZES.find((p) => p.id === prizeId) || list[list.length - 1];
+    return {
+      id: cd.id,
+      serial: cd.serial || '#NOEL-0001',
+      account: cd.account || '',
+      displayName: cd.displayName || cd.display_name || '贵宾',
+      ip: cd.ip || cd.ipMasked || cd.ip_masked || '',
+      ipMasked: cd.ipMasked || cd.ip_masked || '',
+      ipHash: cd.ipHash || cd.ip_hash || '',
+      ipLocation: cd.ipLocation || cd.ip_location || '',
+      deviceId: cd.deviceId || cd.device_id || '',
+      ipLockActive: cd.ipLockActive !== undefined ? Boolean(cd.ipLockActive) : true,
+      deviceLockActive: cd.deviceLockActive !== undefined ? Boolean(cd.deviceLockActive) : true,
+      prizeId: prizeId || matchPrize.id,
+      prizeName: cd.prizeName || cd.prize_name || matchPrize.name,
+      shortName: cd.shortName || cd.short_name || matchPrize.shortName || cd.prizeName || matchPrize.name,
+      prizeImage: cd.prizeImage || cd.prize_image || matchPrize.image,
+      tier: cd.tier || matchPrize.tier,
+      kind: cd.kind || matchPrize.kind || 'redpacket',
+      amount: Number(cd.amount !== undefined ? cd.amount : matchPrize.amount) || 0,
+      desc: cd.desc || cd.prize_desc || matchPrize.desc || '',
+      claimNote: cd.claimNote || cd.claim_note || matchPrize.claimNote || '请截图此卡包凭证，向我本人联系领取',
+      fortune: cd.fortune || pickFortune(),
+      timestamp: ts,
+      timeStr: formatTime(new Date(ts))
+    };
+  }
+
   class NoelStore {
     constructor() {
       this.db = this.loadDB();
@@ -203,6 +278,15 @@
       this.listeners = [];
       this.failedAdminTries = 0;
       this.adminLockUntil = 0;
+      this.cloudState = {
+        synced: false,
+        lastSyncedAt: 0,
+        error: '',
+        myDraw: null,
+        exhausted: false
+      };
+      this._publicSyncInFlight = null;
+      this._adminSyncInFlight = null;
 
       global.addEventListener('storage', (e) => {
         if (e.key === DB_KEY || e.key === SESSION_KEY) {
@@ -233,6 +317,11 @@
         if (!merged.ownerKeyHash || merged.ownerKeyHash === LEGACY_OWNER_KEY_HASH) {
           merged.ownerKeyHash = DEFAULT_OWNER_KEY_HASH;
         }
+        // Always inherit built-in Supabase credentials if browser had empty strings from older versions
+        if (!merged.cloudDisabledManually) {
+          if (!merged.supabaseUrl && DEFAULT_SUPABASE_URL) merged.supabaseUrl = DEFAULT_SUPABASE_URL;
+          if (!merged.supabaseAnonKey && DEFAULT_SUPABASE_ANON_KEY) merged.supabaseAnonKey = DEFAULT_SUPABASE_ANON_KEY;
+        }
         return merged;
       } catch (err) {
         return createDefaultDB();
@@ -255,6 +344,10 @@
 
     saveSession(session) {
       this.session = session;
+      if (!session || session.role !== 'guest') {
+        this.cloudState.myDraw = null;
+        this.cloudState.exhausted = false;
+      }
       try {
         if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
         else localStorage.removeItem(SESSION_KEY);
@@ -275,125 +368,320 @@
       if (this.db.events.length > 200) this.db.events.length = 200;
     }
 
-    // Optional Supabase Cloud REST RPC
-    hasSupabaseConfig() { return Boolean(this.db.supabaseUrl && this.db.supabaseAnonKey); }
+    // =========================================================================
+    // Supabase Cloud REST RPC Layer
+    // =========================================================================
+    hasSupabaseConfig() {
+      return Boolean(this.db.supabaseUrl && this.db.supabaseAnonKey);
+    }
 
-    async callSupabaseRpc(fnName, payload) {
-      if (!this.hasSupabaseConfig()) return null;
-      const base = this.db.supabaseUrl.replace(/\/+$/, '');
-      const res = await fetch(`${base}/rest/v1/rpc/${fnName}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: this.db.supabaseAnonKey,
-          Authorization: `Bearer ${this.db.supabaseAnonKey}`
-        },
-        body: JSON.stringify(payload || {})
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.json();
+    async callSupabaseRpc(fnName, payload, overrideUrl, overrideKey) {
+      const url = normalizeSupabaseUrl(overrideUrl !== undefined ? overrideUrl : this.db.supabaseUrl);
+      const key = String(overrideKey !== undefined ? overrideKey : this.db.supabaseAnonKey || '').trim();
+      if (!url || !key) return null;
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      try {
+        const res = await fetch(`${url}/rest/v1/rpc/${fnName}`, {
+          method: 'POST',
+          headers: buildSupabaseHeaders(key),
+          body: JSON.stringify(payload || {}),
+          signal: controller.signal,
+          cache: 'no-store'
+        });
+        if (!res.ok) {
+          let detail = `HTTP ${res.status}`;
+          try {
+            const errJson = await res.json();
+            if (errJson && errJson.message) detail = `${detail}: ${errJson.message}`;
+          } catch (e) {}
+          throw new Error(detail);
+        }
+        return await res.json();
+      } finally {
+        clearTimeout(timer);
+      }
     }
 
     async testSupabaseConnection(url, anonKey) {
-      const base = String(url || '').trim().replace(/\/+$/, '');
+      const base = normalizeSupabaseUrl(url);
       const key = String(anonKey || '').trim();
-      if (!base || !key) return { ok: false, error: '请填写 Project URL 与 Publishable Key' };
+      if (!base || !key) return { ok: false, error: '请填写 Project URL 与 Publishable / Anon Key' };
       try {
-        const res = await fetch(`${base}/rest/v1/rpc/check_draw_eligibility`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', apikey: key, Authorization: `Bearer ${key}` },
-          body: JSON.stringify({ p_account: '__ping__', p_ip_hash: '__ping__' })
-        });
-        if (!res.ok) return { ok: false, error: `连接返回 HTTP ${res.status}，请先执行 supabase-schema.sql` };
+        const data = await this.callSupabaseRpc('noel_get_public_state', {
+          p_account: '',
+          p_client_ip: '',
+          p_device_id: ''
+        }, base, key);
+        if (!data || !data.ok) return { ok: false, error: '云端函数返回异常，请确认已执行最新版 supabase-schema.sql' };
         return { ok: true };
       } catch (err) {
-        return { ok: false, error: '无法连接到 Supabase，请检查 URL 或网络' };
+        return { ok: false, error: `连接失败 (${err.message || '网络异常'})，请确认已执行最新版 supabase-schema.sql` };
       }
     }
 
     async saveSupabaseConfig(url, anonKey) {
       this.db = this.loadDB();
-      this.db.supabaseUrl = String(url || '').trim().replace(/\/+$/, '');
-      this.db.supabaseAnonKey = String(anonKey || '').trim();
-      this.pushEvent('admin', this.db.supabaseUrl ? '主理人已连接 Supabase 云端数据库' : '主理人已切换回本地模式');
+      const cleanUrl = normalizeSupabaseUrl(url);
+      const cleanKey = String(anonKey || '').trim();
+      this.db.supabaseUrl = cleanUrl;
+      this.db.supabaseAnonKey = cleanKey;
+      this.db.cloudDisabledManually = !(cleanUrl && cleanKey);
+      this.cloudState.synced = false;
+      this.cloudState.error = '';
+      this.pushEvent('admin', cleanUrl ? '主理人已连接 Supabase 云端数据库' : '主理人已切换回本地模式');
       this.saveDB();
+    }
+
+    applyPublicState(pub, shouldEmit = true) {
+      if (!pub || !pub.ok) return;
+      this.db = this.loadDB();
+      if (typeof pub.consumeStock === 'boolean') this.db.consumeStock = pub.consumeStock;
+      if (typeof pub.ipLockEnabled === 'boolean') this.db.ipLockEnabled = pub.ipLockEnabled;
+      if (Array.isArray(pub.prizes) && pub.prizes.length > 0) {
+        this.db.prizes = pub.prizes.map(normalizePrize);
+      }
+      if (Array.isArray(pub.leaderboard)) {
+        this.db.draws = pub.leaderboard.map((d) => normalizeCloudDraw(d, this.db.prizes));
+      }
+
+      const myDraw = pub.myDraw ? normalizeCloudDraw(pub.myDraw, this.db.prizes) : null;
+      this.cloudState.synced = true;
+      this.cloudState.lastSyncedAt = Date.now();
+      this.cloudState.error = '';
+      this.cloudState.myDraw = myDraw;
+      this.cloudState.exhausted = Boolean(pub.exhausted);
+
+      if (this.session && this.session.role === 'guest') {
+        const acc = this.session.account;
+        if (!this.db.users[acc]) {
+          const now = Date.now();
+          this.db.users[acc] = {
+            account: acc,
+            displayName: this.session.displayName,
+            ip: '',
+            ipMasked: '',
+            ipHash: '',
+            ipLocation: '',
+            deviceId: '',
+            firstLoginAt: now,
+            firstLoginStr: formatTime(new Date(now)),
+            lastLoginAt: now,
+            lastLoginStr: formatTime(new Date(now)),
+            hasDrawn: false,
+            drawId: null,
+            blockedHits: 0
+          };
+        }
+        const u = this.db.users[acc];
+        if (myDraw && myDraw.account === acc) {
+          u.hasDrawn = true;
+          u.drawId = myDraw.id;
+          u.drawnAt = myDraw.timestamp;
+        } else if (!pub.exhausted) {
+          u.hasDrawn = false;
+          u.drawId = null;
+          delete u.drawnAt;
+        }
+      }
+
+      this.saveDB(shouldEmit);
+    }
+
+    async syncPublicState() {
+      if (!this.hasSupabaseConfig()) return { ok: false, local: true };
+      if (this._publicSyncInFlight) return this._publicSyncInFlight;
+
+      this._publicSyncInFlight = (async () => {
+        try {
+          const net = Noel.ipGuard ? Noel.ipGuard.info : {};
+          const acc = this.session && this.session.role === 'guest' ? this.session.account : '';
+          const pub = await this.callSupabaseRpc('noel_get_public_state', {
+            p_account: acc,
+            p_client_ip: net && net.ip && net.ip !== 'unknown' ? net.ip : '',
+            p_device_id: net && net.deviceId ? net.deviceId : ''
+          });
+          if (pub && pub.ok) {
+            this.applyPublicState(pub, true);
+            return { ok: true };
+          }
+          return { ok: false, error: '云端公开状态同步失败' };
+        } catch (err) {
+          this.cloudState.error = err.message || '网络异常';
+          return { ok: false, error: this.cloudState.error };
+        } finally {
+          this._publicSyncInFlight = null;
+        }
+      })();
+
+      return this._publicSyncInFlight;
+    }
+
+    applyAdminSnapshot(snap, shouldEmit = true) {
+      if (!snap || !snap.ok) return;
+      this.db = this.loadDB();
+      const cfg = snap.config || {};
+      if (typeof cfg.consumeStock === 'boolean') this.db.consumeStock = cfg.consumeStock;
+      if (typeof cfg.ipLockEnabled === 'boolean') this.db.ipLockEnabled = cfg.ipLockEnabled;
+      this.db.blockedAttempts = Number(cfg.blockedAttempts) || 0;
+      this.db.ipBlockedAttempts = Number(cfg.ipBlockedAttempts) || 0;
+      this.db.cardDownloads = Number(cfg.cardDownloads) || 0;
+
+      if (Array.isArray(snap.prizes) && snap.prizes.length > 0) {
+        this.db.prizes = snap.prizes.map(normalizePrize);
+      }
+
+      const draws = (snap.draws || []).map((cd) => normalizeCloudDraw(cd, this.db.prizes));
+      draws.sort((a, b) => b.timestamp - a.timestamp);
+      this.db.draws = draws;
+
+      const users = {};
+      (snap.guests || []).forEach((g) => {
+        const firstTs = new Date(g.firstLoginAt || g.first_login_at || Date.now()).getTime() || Date.now();
+        const lastTs = new Date(g.lastLoginAt || g.last_login_at || firstTs).getTime() || firstTs;
+        const drawnTs = g.drawnAt || g.drawn_at ? new Date(g.drawnAt || g.drawn_at).getTime() : undefined;
+        users[g.account] = {
+          account: g.account,
+          displayName: g.displayName || g.display_name || g.account,
+          ip: g.ip || g.ipMasked || '',
+          ipMasked: g.ipMasked || g.ip_masked || '',
+          ipHash: g.ipHash || g.ip_hash || '',
+          ipLocation: g.ipLocation || g.ip_location || '',
+          deviceId: g.deviceId || g.device_id || '',
+          firstLoginAt: firstTs,
+          firstLoginStr: formatTime(new Date(firstTs)),
+          lastLoginAt: lastTs,
+          lastLoginStr: formatTime(new Date(lastTs)),
+          hasDrawn: Boolean(g.hasDrawn),
+          drawId: g.drawId || null,
+          drawnAt: drawnTs,
+          blockedHits: Number(g.blockedHits) || 0
+        };
+      });
+
+      // Synthesize guest entries for any legacy v1 draws missing from noel_guests
+      const claimedIps = {};
+      const claimedDevices = {};
+      draws.forEach((d) => {
+        if (d.account && !users[d.account]) {
+          users[d.account] = {
+            account: d.account,
+            displayName: d.displayName,
+            ip: d.ip,
+            ipMasked: d.ipMasked,
+            ipHash: d.ipHash,
+            ipLocation: d.ipLocation,
+            deviceId: d.deviceId,
+            firstLoginAt: d.timestamp,
+            firstLoginStr: d.timeStr,
+            lastLoginAt: d.timestamp,
+            lastLoginStr: d.timeStr,
+            hasDrawn: true,
+            drawId: d.id,
+            drawnAt: d.timestamp,
+            blockedHits: 0
+          };
+        } else if (d.account && users[d.account]) {
+          users[d.account].hasDrawn = true;
+          users[d.account].drawId = d.id;
+        }
+
+        if (d.ipLockActive !== false && d.ipHash) {
+          claimedIps[d.ipHash] = {
+            ip: d.ip,
+            ipMasked: d.ipMasked,
+            account: d.account,
+            displayName: d.displayName,
+            drawId: d.id,
+            claimedAt: d.timestamp
+          };
+        }
+        if (d.deviceLockActive !== false && d.deviceId) {
+          claimedDevices[d.deviceId] = {
+            account: d.account,
+            displayName: d.displayName,
+            drawId: d.id,
+            claimedAt: d.timestamp
+          };
+        }
+      });
+
+      this.db.users = users;
+      this.db.claimedIps = claimedIps;
+      this.db.claimedDevices = claimedDevices;
+
+      this.db.events = (snap.events || []).map((ev) => {
+        const ts = new Date(ev.createdAt || ev.created_at || Date.now()).getTime() || Date.now();
+        return {
+          id: ev.id,
+          type: ev.type || ev.event_type || 'login',
+          message: ev.message || '',
+          meta: ev.meta || {},
+          timestamp: ts,
+          timeStr: formatTime(new Date(ts))
+        };
+      });
+      this.db.events.sort((a, b) => b.timestamp - a.timestamp);
+
+      this.cloudState.synced = true;
+      this.cloudState.lastSyncedAt = Date.now();
+      this.cloudState.error = '';
+
+      this.saveDB(shouldEmit);
     }
 
     async pullSupabaseSnapshotToLocal() {
       if (!this.hasSupabaseConfig()) return { ok: false, error: '尚未配置 Supabase' };
-      try {
-        const snap = await this.callSupabaseRpc('sentinel_get_snapshot', { p_owner_key_hash: this.db.ownerKeyHash });
-        if (!snap || !snap.ok) return { ok: false, error: '云端鉴权未通过或函数未部署' };
-        this.db = this.loadDB();
-        const existing = new Set(this.db.draws.map((d) => d.serial + d.account));
-        (snap.draws || []).forEach((cd) => {
-          const sig = cd.serial + cd.account;
-          if (!existing.has(sig)) {
-            const ts = new Date(cd.created_at).getTime() || Date.now();
-            const matchPrize = this.db.prizes.find((p) => p.id === cd.prize_id) || this.db.prizes[this.db.prizes.length - 1];
-            const rec = {
-              id: cd.id,
-              serial: cd.serial,
-              account: cd.account,
-              displayName: cd.display_name,
-              ip: cd.ip_masked,
-              ipMasked: cd.ip_masked,
-              ipHash: cd.ip_hash,
-              ipLocation: cd.ip_location || '',
-              deviceId: cd.device_id || '',
-              prizeId: cd.prize_id,
-              prizeName: cd.prize_name,
-              shortName: matchPrize.shortName || cd.prize_name,
-              prizeImage: cd.prize_image,
-              tier: cd.tier,
-              kind: matchPrize.kind || 'redpacket',
-              amount: matchPrize.amount || 0,
-              desc: matchPrize.desc || '',
-              claimNote: matchPrize.claimNote || '请截图凭证向我本人联系领取',
-              fortune: cd.fortune,
-              timestamp: ts,
-              timeStr: formatTime(new Date(ts))
-            };
-            this.db.draws.push(rec);
-            if (this.db.consumeStock && matchPrize && matchPrize.stock > 0) matchPrize.stock -= 1;
-            if (!this.db.users[cd.account]) {
-              this.db.users[cd.account] = {
-                account: cd.account,
-                displayName: cd.display_name,
-                ip: cd.ip_masked,
-                ipMasked: cd.ip_masked,
-                ipHash: cd.ip_hash,
-                ipLocation: cd.ip_location || '',
-                deviceId: cd.device_id || '',
-                firstLoginAt: ts,
-                firstLoginStr: rec.timeStr,
-                lastLoginAt: ts,
-                lastLoginStr: rec.timeStr,
-                hasDrawn: true,
-                drawId: cd.id,
-                blockedHits: 0
-              };
-            }
-            if (cd.ip_hash) {
-              this.db.claimedIps[cd.ip_hash] = {
-                ip: cd.ip_masked,
-                ipMasked: cd.ip_masked,
-                account: cd.account,
-                displayName: cd.display_name,
-                drawId: cd.id,
-                claimedAt: ts
-              };
-            }
+      if (this._adminSyncInFlight) return this._adminSyncInFlight;
+
+      this._adminSyncInFlight = (async () => {
+        try {
+          const snap = await this.callSupabaseRpc('noel_admin_snapshot', {
+            p_owner_key_hash: this.db.ownerKeyHash
+          });
+          if (!snap || !snap.ok) {
+            const msg = snap && snap.error === 'UNAUTHORIZED'
+              ? '云端主理人密钥不匹配'
+              : (snap && snap.error) || '云端鉴权未通过或函数未部署';
+            this.cloudState.error = msg;
+            return { ok: false, error: msg };
           }
+          this.applyAdminSnapshot(snap, true);
+          return { ok: true, count: (snap.draws || []).length };
+        } catch (err) {
+          this.cloudState.error = err.message || '同步失败';
+          this.emit();
+          return { ok: false, error: this.cloudState.error };
+        } finally {
+          this._adminSyncInFlight = null;
+        }
+      })();
+
+      return this._adminSyncInFlight;
+    }
+
+    async runCloudAdminAction(action, payload = {}) {
+      if (!this.hasSupabaseConfig()) return { ok: false, local: true };
+      try {
+        const res = await this.callSupabaseRpc('noel_admin_action', {
+          p_owner_key_hash: this.db.ownerKeyHash,
+          p_action: action,
+          p_payload: payload
         });
-        this.db.draws.sort((a, b) => b.timestamp - a.timestamp);
-        this.saveDB();
-        return { ok: true, count: (snap.draws || []).length };
+        if (!res || !res.ok) {
+          return { ok: false, error: (res && res.error) || '云端操作失败' };
+        }
+        if (res.snapshot) this.applyAdminSnapshot(res.snapshot, true);
+        return { ok: true, added: res.added || 0 };
       } catch (err) {
-        return { ok: false, error: err.message || '同步失败' };
+        return { ok: false, error: err.message || '云端网络异常' };
       }
     }
 
+    // =========================================================================
+    // Guest Auth & Silent Collision
+    // =========================================================================
     checkSilentCollision(accountKey, netInfo) {
       if (!this.db.ipLockEnabled || !netInfo) return null;
       if (netInfo.ipHash && this.db.claimedIps[netInfo.ipHash]) {
@@ -414,6 +702,47 @@
       const accountKey = normalizeNameKey(name);
       if (name.length < 1) return { ok: false, error: '请写下你的名字' };
 
+      if (this.hasSupabaseConfig()) {
+        try {
+          const res = await this.callSupabaseRpc('noel_guest_login', {
+            p_display_name: name,
+            p_client_ip: net.ip && net.ip !== 'unknown' ? net.ip : '',
+            p_client_location: net.location || '',
+            p_device_id: net.deviceId || ''
+          });
+          if (!res || !res.ok) {
+            return { ok: false, error: (res && res.error) || '入场登记失败，请重试' };
+          }
+
+          const now = Date.now();
+          const acc = res.user.account;
+          const displayName = res.user.displayName || name;
+          this.saveSession({
+            role: 'guest',
+            account: acc,
+            displayName,
+            loginAt: now
+          });
+          if (res.state) this.applyPublicState(res.state, true);
+
+          const user = this.db.users[acc] || {
+            account: acc,
+            displayName,
+            hasDrawn: Boolean(res.user.hasDrawn),
+            drawId: res.user.drawId || null
+          };
+          return {
+            ok: true,
+            user,
+            existingDraw: this.getEffectiveDrawForCurrentUser(),
+            silentCollision: Boolean(res.silentCollision)
+          };
+        } catch (err) {
+          return { ok: false, error: '无法连接云端活动服务，请检查网络后重试' };
+        }
+      }
+
+      // Local-only fallback when Supabase is not configured
       const now = Date.now();
       const nowStr = formatTime(new Date(now));
       let user = this.db.users[accountKey];
@@ -473,6 +802,9 @@
       return { ok: true, user, existingDraw, silentCollision };
     }
 
+    // =========================================================================
+    // Owner Auth
+    // =========================================================================
     async matchesOwnerKey(passphrase) {
       const trimmed = String(passphrase || '');
       if (!trimmed) return false;
@@ -488,7 +820,39 @@
         const waitSec = Math.ceil((this.adminLockUntil - now) / 1000);
         return { ok: false, error: `密钥连续错误过多，请 ${waitSec} 秒后再试` };
       }
+
       const candidateHash = await hashKey(passphrase);
+
+      if (this.hasSupabaseConfig()) {
+        try {
+          const check = await this.callSupabaseRpc('noel_verify_owner', {
+            p_owner_key_hash: candidateHash
+          });
+          if (!check || !check.ok) {
+            this.failedAdminTries += 1;
+            if (this.failedAdminTries >= 5) {
+              this.adminLockUntil = Date.now() + 30000;
+              this.failedAdminTries = 0;
+            }
+            return { ok: false, error: (check && check.error) || '主理人专属密钥验证未通过' };
+          }
+          this.failedAdminTries = 0;
+          this.db.ownerKeyHash = candidateHash;
+          this.saveDB(false);
+          this.saveSession({ role: 'owner', account: 'owner', displayName: '活动主理人', loginAt: now });
+          await this.pullSupabaseSnapshotToLocal();
+          return { ok: true, cloud: true };
+        } catch (err) {
+          // If cloud is temporarily unreachable, fall back to local hash verification so owner isn't locked out
+          if (candidateHash !== (this.db.ownerKeyHash || DEFAULT_OWNER_KEY_HASH)) {
+            return { ok: false, error: '主理人专属密钥验证未通过（云端连接异常）' };
+          }
+          this.cloudState.error = err.message || '云端连接异常';
+          this.saveSession({ role: 'owner', account: 'owner', displayName: '活动主理人', loginAt: now });
+          return { ok: true, cloud: false };
+        }
+      }
+
       if (candidateHash !== (this.db.ownerKeyHash || DEFAULT_OWNER_KEY_HASH)) {
         this.failedAdminTries += 1;
         this.db.blockedAttempts = (this.db.blockedAttempts || 0) + 1;
@@ -511,8 +875,19 @@
     async rotateOwnerKey(newSecret) {
       const trimmed = String(newSecret || '').trim();
       if (trimmed.length < 6) return { ok: false, error: '新主理人密钥至少需 6 位字符' };
+      const newHash = await hashKey(trimmed);
+
+      if (this.hasSupabaseConfig()) {
+        const res = await this.runCloudAdminAction('rotate_key', { newKeyHash: newHash });
+        if (!res.ok) return res;
+        this.db = this.loadDB();
+        this.db.ownerKeyHash = newHash;
+        this.saveDB();
+        return { ok: true };
+      }
+
       this.db = this.loadDB();
-      this.db.ownerKeyHash = await hashKey(trimmed);
+      this.db.ownerKeyHash = newHash;
       this.pushEvent('admin', '主理人已更新 SHA-256 加密密钥');
       this.saveDB();
       return { ok: true };
@@ -520,18 +895,33 @@
 
     logout() { this.saveSession(null); }
 
+    // =========================================================================
+    // Guest Getters & Stock Calculations
+    // =========================================================================
     getCurrentUser() {
       if (!this.session || this.session.role !== 'guest') return null;
-      return this.db.users[this.session.account] || null;
+      return this.db.users[this.session.account] || {
+        account: this.session.account,
+        displayName: this.session.displayName,
+        hasDrawn: this.cloudState.exhausted,
+        drawId: this.cloudState.myDraw ? this.cloudState.myDraw.id : null
+      };
     }
 
     getUserDraw(account) {
+      if (this.hasSupabaseConfig() && this.cloudState.myDraw && this.cloudState.myDraw.account === account) {
+        return this.cloudState.myDraw;
+      }
       const user = this.db.users[account];
       if (!user || !user.drawId) return null;
       return this.db.draws.find((d) => d.id === user.drawId) || null;
     }
 
     getEffectiveDrawForCurrentUser() {
+      if (!this.session || this.session.role !== 'guest') return null;
+      if (this.hasSupabaseConfig() && this.cloudState.synced) {
+        return this.cloudState.myDraw;
+      }
       const user = this.getCurrentUser();
       if (!user) return null;
       const own = this.getUserDraw(user.account);
@@ -544,6 +934,10 @@
     }
 
     hasGuestExhaustedChance() {
+      if (!this.session || this.session.role !== 'guest') return false;
+      if (this.hasSupabaseConfig() && this.cloudState.synced) {
+        return Boolean(this.cloudState.exhausted);
+      }
       const user = this.getCurrentUser();
       if (!user) return false;
       if (user.hasDrawn) return true;
@@ -572,8 +966,19 @@
       this.db.cardDownloads = (this.db.cardDownloads || 0) + 1;
       this.pushEvent('download', `宾客「${record.displayName}」保存了「${record.prizeName}」卡券海报 (${record.serial})`);
       this.saveDB();
+
+      if (this.hasSupabaseConfig()) {
+        this.callSupabaseRpc('noel_record_card_download', {
+          p_display_name: record.displayName || '',
+          p_prize_name: record.prizeName || '',
+          p_serial: record.serial || ''
+        }).catch(() => {});
+      }
     }
 
+    // =========================================================================
+    // Atomic Draw Execution (Server-Authoritative in Cloud Mode)
+    // =========================================================================
     async executeDrawForCurrentUser() {
       const net = await Noel.ipGuard.ensureReady();
       this.db = this.loadDB();
@@ -582,10 +987,49 @@
         return { ok: false, reason: 'NOT_LOGGED_IN', error: '请先输入名字入场' };
       }
 
+      if (this.hasSupabaseConfig()) {
+        try {
+          const res = await this.callSupabaseRpc('noel_execute_draw', {
+            p_account: this.session.account,
+            p_display_name: this.session.displayName,
+            p_client_ip: net.ip && net.ip !== 'unknown' ? net.ip : '',
+            p_client_location: net.location || '',
+            p_device_id: net.deviceId || ''
+          });
+          if (!res) {
+            return { ok: false, reason: 'NETWORK_ERROR', error: '云端抽奖服务未响应，请稍后重试' };
+          }
+
+          // Apply authoritative state silently (app.js holds isAnimating=true so UI updates smoothly after wheel stops)
+          if (res.state) this.applyPublicState(res.state, false);
+
+          if (!res.ok) {
+            const existingDraw = res.existingDraw
+              ? normalizeCloudDraw(res.existingDraw, this.db.prizes)
+              : this.getEffectiveDrawForCurrentUser();
+            this.emit();
+            return {
+              ok: false,
+              reason: res.reason || 'ALREADY_PARTICIPATED',
+              error: res.error || '今夜的圣诞礼遇已为你开启，每位贵宾仅限参与一次',
+              existingDraw
+            };
+          }
+
+          const record = normalizeCloudDraw(res.record, this.db.prizes);
+          const chosen = this.db.prizes.find((p) => p.id === record.prizeId) || this.db.prizes[this.db.prizes.length - 1];
+          this.cloudState.myDraw = record;
+          this.cloudState.exhausted = true;
+          return { ok: true, chosen, record };
+        } catch (err) {
+          return { ok: false, reason: 'NETWORK_ERROR', error: '连接云端抽奖服务失败，请检查网络后重试' };
+        }
+      }
+
+      // Local-only fallback when Supabase is not configured
       const user = this.db.users[this.session.account];
       if (!user) return { ok: false, reason: 'USER_MISSING', error: '会话已刷新，请重新输入名字' };
 
-      // Check global pool exhaustion first!
       const eligible = this.getEligiblePrizes();
       if (eligible.length === 0) {
         return {
@@ -617,28 +1061,6 @@
         };
       }
 
-      if (this.hasSupabaseConfig() && this.db.ipLockEnabled) {
-        try {
-          const cloudCheck = await this.callSupabaseRpc('check_draw_eligibility', {
-            p_account: user.account,
-            p_ip_hash: net.ipHash
-          });
-          if (cloudCheck && cloudCheck.eligible === false) {
-            user.blockedHits = (user.blockedHits || 0) + 1;
-            this.db.blockedAttempts = (this.db.blockedAttempts || 0) + 1;
-            this.db.ipBlockedAttempts = (this.db.ipBlockedAttempts || 0) + 1;
-            this.pushEvent('ip_block', `云端静默拦截：「${user.displayName}」命中全网唯一限制 · IP ${net.ip}`);
-            this.saveDB();
-            return {
-              ok: false,
-              reason: 'ALREADY_PARTICIPATED',
-              error: '今夜的圣诞礼遇已为你开启，每位贵宾仅限参与一次'
-            };
-          }
-        } catch (e) {}
-      }
-
-      // Draw proportionally using remaining stock when finite (exact physical box odds!) or configured weight
       const getEffectiveWeight = (p) => {
         if (this.db.consumeStock && p.stock > 0 && p.weight === p.maxStock) return p.stock;
         return Math.max(0, Number(p.weight) || 0);
@@ -716,32 +1138,19 @@
       );
       this.saveDB();
 
-      if (this.hasSupabaseConfig()) {
-        this.callSupabaseRpc('record_christmas_draw', {
-          p_serial: record.serial,
-          p_account: record.account,
-          p_raw_account: record.displayName,
-          p_display_name: record.displayName,
-          p_ip_hash: record.ipHash,
-          p_ip_masked: record.ip,
-          p_ip_location: record.ipLocation,
-          p_device_id: record.deviceId,
-          p_prize_id: record.prizeId,
-          p_prize_name: record.prizeName,
-          p_prize_image: record.prizeImage,
-          p_tier: record.tier,
-          p_fortune: record.fortune,
-          p_mode: 'wish'
-        }).catch(() => {});
-      }
-
       return { ok: true, chosen, record };
     }
 
-    resetUserChance(account) {
+    // =========================================================================
+    // Admin Mutations (Cloud-First with Local Fallback)
+    // =========================================================================
+    async resetUserChance(account) {
+      if (this.hasSupabaseConfig()) {
+        return await this.runCloudAdminAction('reset_user', { account });
+      }
       this.db = this.loadDB();
       const user = this.db.users[account];
-      if (!user) return false;
+      if (!user) return { ok: false, error: '未找到该宾客' };
       if (user.drawId) {
         const idx = this.db.draws.findIndex((d) => d.id === user.drawId);
         if (idx !== -1) {
@@ -758,43 +1167,56 @@
       delete user.drawnAt;
       this.pushEvent('admin', `主理人为「${user.displayName}」重赋资格并释放其 IP 绑定`);
       this.saveDB();
-      return true;
+      return { ok: true };
     }
 
-    unblockIpForUser(account) {
+    async unblockIpForUser(account) {
+      if (this.hasSupabaseConfig()) {
+        return await this.runCloudAdminAction('unblock_ip', { account });
+      }
       this.db = this.loadDB();
       const user = this.db.users[account];
-      if (!user) return false;
+      if (!user) return { ok: false, error: '未找到该宾客' };
       if (user.ipHash && this.db.claimedIps[user.ipHash]) delete this.db.claimedIps[user.ipHash];
       if (user.deviceId && this.db.claimedDevices[user.deviceId]) delete this.db.claimedDevices[user.deviceId];
       this.pushEvent('admin', `主理人已释放 IP ${user.ip || ''} 的限制`);
       this.saveDB();
-      return true;
+      return { ok: true };
     }
 
-    deleteUser(account) {
+    async deleteUser(account) {
+      if (this.hasSupabaseConfig()) {
+        return await this.runCloudAdminAction('delete_user', { account });
+      }
       this.db = this.loadDB();
       const user = this.db.users[account];
-      if (!user) return false;
+      if (!user) return { ok: false, error: '未找到该宾客' };
       if (user.drawId) this.db.draws = this.db.draws.filter((d) => d.id !== user.drawId);
       if (user.ipHash && this.db.claimedIps[user.ipHash]?.account === account) delete this.db.claimedIps[user.ipHash];
       if (user.deviceId && this.db.claimedDevices[user.deviceId]?.account === account) delete this.db.claimedDevices[user.deviceId];
       delete this.db.users[account];
       this.pushEvent('admin', `主理人移除了「${user.displayName}」档案`);
       this.saveDB();
-      return true;
+      return { ok: true };
     }
 
-    updateSettings({ prizes, consumeStock, ipLockEnabled }) {
+    async updateSettings({ prizes, consumeStock, ipLockEnabled }) {
+      if (this.hasSupabaseConfig()) {
+        return await this.runCloudAdminAction('update_settings', { prizes, consumeStock, ipLockEnabled });
+      }
       this.db = this.loadDB();
       if (Array.isArray(prizes) && prizes.length >= 2) this.db.prizes = deepClone(prizes);
       if (typeof consumeStock === 'boolean') this.db.consumeStock = consumeStock;
       if (typeof ipLockEnabled === 'boolean') this.db.ipLockEnabled = ipLockEnabled;
       this.pushEvent('admin', '主理人更新了奖池配置与静默防重策略');
       this.saveDB();
+      return { ok: true };
     }
 
-    restoreAllStock() {
+    async restoreAllStock() {
+      if (this.hasSupabaseConfig()) {
+        return await this.runCloudAdminAction('restore_stock');
+      }
       this.db = this.loadDB();
       this.db.prizes.forEach((p) => {
         const def = DEFAULT_PRIZES.find((d) => d.id === p.id);
@@ -806,9 +1228,13 @@
       });
       this.pushEvent('admin', '主理人补满了全部 50 份奖品库存');
       this.saveDB();
+      return { ok: true };
     }
 
-    clearAllRecords() {
+    async clearAllRecords() {
+      if (this.hasSupabaseConfig()) {
+        return await this.runCloudAdminAction('clear_all');
+      }
       this.db = this.loadDB();
       this.db.users = {};
       this.db.draws = [];
@@ -828,9 +1254,15 @@
       });
       this.pushEvent('admin', '主理人已清空全部监控档案并恢复 50 份库存');
       this.saveDB();
+      return { ok: true };
     }
 
-    seedDemoAnalyticsData() {
+    async seedDemoAnalyticsData() {
+      if (this.hasSupabaseConfig()) {
+        const res = await this.runCloudAdminAction('seed_demo');
+        if (!res.ok) return res;
+        return { ok: true, added: res.added || 0 };
+      }
       this.db = this.loadDB();
       const samples = [
         ['林星河', '114.242.18.41', '中国 · 北京', 'SSR'],
@@ -930,7 +1362,7 @@
       this.db.draws.sort((a, b) => b.timestamp - a.timestamp);
       this.db.events.sort((a, b) => b.timestamp - a.timestamp);
       this.saveDB();
-      return added;
+      return { ok: true, added };
     }
 
     exportBackupJson() { return JSON.stringify(this.db, null, 2); }
@@ -941,8 +1373,12 @@
         throw new Error('备份文件格式不正确');
       }
       const currentHash = this.db.ownerKeyHash;
+      const currentUrl = this.db.supabaseUrl;
+      const currentKey = this.db.supabaseAnonKey;
       this.db = Object.assign(createDefaultDB(), parsed);
       if (!this.db.ownerKeyHash) this.db.ownerKeyHash = currentHash;
+      if (!this.db.supabaseUrl) this.db.supabaseUrl = currentUrl;
+      if (!this.db.supabaseAnonKey) this.db.supabaseAnonKey = currentKey;
       this.pushEvent('admin', '主理人已导入历史 JSON 监控备份');
       this.saveDB();
     }
@@ -1019,7 +1455,9 @@
         draws,
         events: this.db.events || [],
         stockTotals,
-        cloudConnected: this.hasSupabaseConfig()
+        cloudConnected: this.hasSupabaseConfig(),
+        cloudLastSyncedAt: this.cloudState.lastSyncedAt,
+        cloudError: this.cloudState.error
       };
     }
   }

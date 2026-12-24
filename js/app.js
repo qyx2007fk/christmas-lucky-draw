@@ -178,9 +178,13 @@
     }
     renderCutoutSnowGlobe();
 
-    // Refresh silently when geo/IP finishes resolving in background
+    // Refresh silently when geo/IP finishes resolving in background + hydrate cloud state
     Noel.ipGuard.ensureReady().then(() => {
-      if (!isAnimating) syncView();
+      if (store.hasSupabaseConfig() && (!store.session || store.session.role !== 'owner')) {
+        store.syncPublicState();
+      } else if (!isAnimating) {
+        syncView();
+      }
     });
 
     // -----------------------------------------------------------------------
@@ -308,6 +312,7 @@
 
       if (!session) {
         sentinelMonitor.stopClock();
+        sentinelMonitor.stopPolling();
         document.body.classList.add('is-login-view');
         document.body.classList.remove('is-hall-view', 'is-admin-view');
         el.viewLogin.hidden = false;
@@ -325,6 +330,7 @@
         el.viewAdmin.hidden = false;
         closeMusicPopover();
         sentinelMonitor.render();
+        sentinelMonitor.startPolling();
         return;
       }
 
@@ -332,6 +338,7 @@
       if (!user) { store.logout(); return; }
 
       sentinelMonitor.stopClock();
+      sentinelMonitor.stopPolling();
       document.body.classList.add('is-hall-view');
       document.body.classList.remove('is-login-view', 'is-admin-view');
       el.viewLogin.hidden = true;
@@ -688,9 +695,20 @@
     // -----------------------------------------------------------------------
     // Event Listeners
     // -----------------------------------------------------------------------
+    let guestLoginInFlight = false;
     el.guestLoginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const res = await store.loginGuest(el.inputGuestName.value);
+      if (guestLoginInFlight) return;
+      guestLoginInFlight = true;
+      const submitBtn = document.getElementById('btnGuestSubmit');
+      if (submitBtn) submitBtn.disabled = true;
+      let res;
+      try {
+        res = await store.loginGuest(el.inputGuestName.value);
+      } finally {
+        guestLoginInFlight = false;
+        if (submitBtn) submitBtn.disabled = false;
+      }
       if (!res.ok) {
         el.guestLoginError.textContent = res.error;
         el.guestLoginError.hidden = false;
@@ -817,8 +835,10 @@
       if (isSentinelHash()) history.replaceState(null, '', window.location.pathname);
       if (lastGuestSessionBackup && lastGuestSessionBackup.role === 'guest' && store.db.users[lastGuestSessionBackup.account]) {
         store.saveSession(lastGuestSessionBackup);
+        if (store.hasSupabaseConfig()) store.syncPublicState();
       } else {
         store.logout();
+        if (store.hasSupabaseConfig()) store.syncPublicState();
       }
     });
 
@@ -869,6 +889,29 @@
     });
 
     store.subscribe(() => { if (!isAnimating) syncView(); });
+
+    // Background cross-device sync for guest leaderboard, live 50-item stock & wallet
+    if (store.hasSupabaseConfig()) {
+      if (store.session && store.session.role === 'owner') {
+        store.pullSupabaseSnapshotToLocal();
+      } else {
+        store.syncPublicState();
+      }
+    }
+    setInterval(() => {
+      if (document.hidden || isAnimating) return;
+      if (!store.hasSupabaseConfig()) return;
+      if (store.session && store.session.role === 'owner') return;
+      store.syncPublicState();
+    }, 8000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden || isAnimating || !store.hasSupabaseConfig()) return;
+      if (store.session && store.session.role === 'owner') {
+        store.pullSupabaseSnapshotToLocal();
+      } else {
+        store.syncPublicState();
+      }
+    });
 
     updateCountdown();
     setInterval(updateCountdown, 1000);

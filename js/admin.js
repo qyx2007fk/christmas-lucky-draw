@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NOËL SENTINEL · Stealth Owner-Only Telemetry, Real IP/Geo Radar & Payouts
+   NOËL SENTINEL · Stealth Owner-Only Telemetry, Real IP/Geo Radar & Cloud Sync
    ========================================================================== */
 
 (function (global) {
@@ -22,6 +22,8 @@
       this.searchQuery = '';
       this.draftPrizes = [];
       this.clockTimer = null;
+      this.pollTimer = null;
+      this.prizesEditorDirty = false;
     }
 
     startClock() {
@@ -38,6 +40,25 @@
       if (this.clockTimer) { clearInterval(this.clockTimer); this.clockTimer = null; }
     }
 
+    startPolling() {
+      if (!Noel.store.hasSupabaseConfig()) return;
+      // Pull immediately when opening Admin Console if not synced in the last 2s
+      if (Date.now() - (Noel.store.cloudState.lastSyncedAt || 0) > 2000) {
+        Noel.store.pullSupabaseSnapshotToLocal();
+      }
+      if (this.pollTimer) return;
+      this.pollTimer = setInterval(() => {
+        if (document.hidden) return;
+        if (!Noel.store.session || Noel.store.session.role !== 'owner') return;
+        if (!Noel.store.hasSupabaseConfig()) return;
+        Noel.store.pullSupabaseSnapshotToLocal();
+      }, 5000);
+    }
+
+    stopPolling() {
+      if (this.pollTimer) { clearInterval(this.pollTimer); this.pollTimer = null; }
+    }
+
     render() {
       const store = Noel.store;
       const stats = store.getAnalytics();
@@ -45,8 +66,19 @@
 
       const cloudBadge = this.root.querySelector('#sentinelCloudBadge');
       if (cloudBadge) {
-        cloudBadge.textContent = stats.cloudConnected ? 'SUPABASE CLOUD' : 'SENTINEL LIVE';
-        cloudBadge.classList.toggle('is-cloud', stats.cloudConnected);
+        if (stats.cloudConnected) {
+          if (stats.cloudError) {
+            cloudBadge.textContent = 'CLOUD SYNC ERROR';
+          } else if (stats.cloudLastSyncedAt) {
+            const t = Noel.formatTime(new Date(stats.cloudLastSyncedAt)).slice(11);
+            cloudBadge.textContent = `SUPABASE LIVE · ${t}`;
+          } else {
+            cloudBadge.textContent = 'SUPABASE CLOUD';
+          }
+        } else {
+          cloudBadge.textContent = 'LOCAL ONLY';
+        }
+        cloudBadge.classList.toggle('is-cloud', stats.cloudConnected && !stats.cloudError);
       }
 
       const kpiEl = this.root.querySelector('#adminKpiGrid');
@@ -96,7 +128,11 @@
       this.renderEventStream(stats);
       this.renderPrizeDistribution(stats);
       this.renderUsersTable(stats);
-      if (this.activeTab === 'prizes') this.renderPrizeConfig();
+      // Avoid clobbering unsaved edits in the Prizes tab during 5-second cloud polling
+      if (this.activeTab === 'prizes' && !this.prizesEditorDirty) {
+        this.draftPrizes = Noel.deepClone(Noel.store.db.prizes);
+        this.renderPrizeConfig();
+      }
     }
 
     setTab(tabName) {
@@ -104,6 +140,7 @@
       this.root.querySelectorAll('.admin-tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.adminTab === tabName));
       this.root.querySelectorAll('.admin-tab-pane').forEach((p) => { p.hidden = p.dataset.adminPane !== tabName; });
       if (tabName === 'prizes') {
+        this.prizesEditorDirty = false;
         this.draftPrizes = Noel.deepClone(Noel.store.db.prizes);
         this.renderPrizeConfig();
       } else {
@@ -295,7 +332,10 @@
       filtered.forEach((u) => {
         const draw = u.drawId ? drawMap[u.drawId] : null;
         const tier = draw ? (Noel.TIERS[draw.tier] || Noel.TIERS.N) : null;
-        const ipLocked = u.ipHash && Noel.store.db.claimedIps[u.ipHash];
+        const ipLocked = Boolean(
+          (u.ipHash && Noel.store.db.claimedIps[u.ipHash]) ||
+          (u.deviceId && Noel.store.db.claimedDevices[u.deviceId])
+        );
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td>
@@ -340,17 +380,17 @@
           Noel.exportWinnerCardPng(draw);
           if (this.hooks.toast) this.hooks.toast(`已为「${u.displayName}」生成领奖凭证`);
         });
-        tr.querySelector('[data-act="unblock-ip"]')?.addEventListener('click', () => {
-          Noel.store.unblockIpForUser(u.account);
-          if (this.hooks.toast) this.hooks.toast(`已释放 IP ${u.ip || ''} 的限制`);
+        tr.querySelector('[data-act="unblock-ip"]')?.addEventListener('click', async () => {
+          const res = await Noel.store.unblockIpForUser(u.account);
+          if (this.hooks.toast) this.hooks.toast(res && res.ok ? `已释放 IP ${u.ip || ''} 的限制` : (res && res.error) || '解封失败');
         });
-        tr.querySelector('[data-act="reset"]')?.addEventListener('click', () => {
-          Noel.store.resetUserChance(u.account);
-          if (this.hooks.toast) this.hooks.toast(`已为「${u.displayName}」重赋资格`);
+        tr.querySelector('[data-act="reset"]')?.addEventListener('click', async () => {
+          const res = await Noel.store.resetUserChance(u.account);
+          if (this.hooks.toast) this.hooks.toast(res && res.ok ? `已为「${u.displayName}」重赋资格` : (res && res.error) || '操作失败');
         });
-        tr.querySelector('[data-act="delete"]')?.addEventListener('click', () => {
-          Noel.store.deleteUser(u.account);
-          if (this.hooks.toast) this.hooks.toast(`已移除「${u.displayName}」档案`);
+        tr.querySelector('[data-act="delete"]')?.addEventListener('click', async () => {
+          const res = await Noel.store.deleteUser(u.account);
+          if (this.hooks.toast) this.hooks.toast(res && res.ok ? `已移除「${u.displayName}」档案` : (res && res.error) || '移除失败');
         });
         tbody.appendChild(tr);
       });
@@ -366,8 +406,8 @@
 
       if (chkStock) chkStock.checked = Noel.store.db.consumeStock;
       if (chkIp) chkIp.checked = Noel.store.db.ipLockEnabled !== false;
-      if (sbUrl) sbUrl.value = Noel.store.db.supabaseUrl || '';
-      if (sbKey) sbKey.value = Noel.store.db.supabaseAnonKey || '';
+      if (sbUrl && document.activeElement !== sbUrl) sbUrl.value = Noel.store.db.supabaseUrl || '';
+      if (sbKey && document.activeElement !== sbKey) sbKey.value = Noel.store.db.supabaseAnonKey || '';
 
       listEl.innerHTML = '';
       this.draftPrizes.forEach((p, idx) => {
@@ -399,6 +439,7 @@
         `;
         row.querySelectorAll('[data-field]').forEach((inp) => {
           inp.addEventListener('input', () => {
+            this.prizesEditorDirty = true;
             const f = inp.dataset.field;
             if (f === 'weight') this.draftPrizes[idx].weight = Math.max(1, parseInt(inp.value, 10) || 1);
             else if (f === 'stock') {
@@ -424,8 +465,16 @@
         });
       });
       this.root.querySelector('#adminUserSearch')?.addEventListener('input', (e) => { this.searchQuery = e.target.value; this.render(); });
-      this.root.querySelector('#btnSeedDemoData')?.addEventListener('click', () => {
-        const n = Noel.store.seedDemoAnalyticsData();
+      this.root.querySelector('#adminToggleConsumeStock')?.addEventListener('change', () => { this.prizesEditorDirty = true; });
+      this.root.querySelector('#adminToggleIpLock')?.addEventListener('change', () => { this.prizesEditorDirty = true; });
+
+      this.root.querySelector('#btnSeedDemoData')?.addEventListener('click', async () => {
+        const res = await Noel.store.seedDemoAnalyticsData();
+        if (!res || !res.ok) {
+          if (this.hooks.toast) this.hooks.toast((res && res.error) || '注入演示数据失败');
+          return;
+        }
+        const n = res.added || 0;
         if (this.hooks.toast) this.hooks.toast(n > 0 ? `已注入 ${n} 条含 IP/位置的实时榜单与监控演示数据` : '演示数据已存在');
       });
       this.root.querySelector('#btnAdminExportCsv')?.addEventListener('click', () => this.exportCsv());
@@ -455,12 +504,24 @@
         };
         reader.readAsText(file);
       });
-      this.root.querySelector('#btnAdminClearRecords')?.addEventListener('click', () => {
-        Noel.store.clearAllRecords();
-        if (this.hooks.toast) this.hooks.toast('已清空全部监控档案与 IP 绑定');
+      this.root.querySelector('#btnAdminClearRecords')?.addEventListener('click', async () => {
+        const res = await Noel.store.clearAllRecords();
+        if (!res || !res.ok) {
+          if (this.hooks.toast) this.hooks.toast((res && res.error) || '清空失败');
+          return;
+        }
+        this.prizesEditorDirty = false;
+        this.draftPrizes = Noel.deepClone(Noel.store.db.prizes);
+        if (this.activeTab === 'prizes') this.renderPrizeConfig();
+        if (this.hooks.toast) this.hooks.toast('已清空全部监控档案与 IP 绑定，并恢复奖池库存');
       });
-      this.root.querySelector('#btnAdminRestoreStock')?.addEventListener('click', () => {
-        Noel.store.restoreAllStock();
+      this.root.querySelector('#btnAdminRestoreStock')?.addEventListener('click', async () => {
+        const res = await Noel.store.restoreAllStock();
+        if (!res || !res.ok) {
+          if (this.hooks.toast) this.hooks.toast((res && res.error) || '补满库存失败');
+          return;
+        }
+        this.prizesEditorDirty = false;
         this.draftPrizes = Noel.deepClone(Noel.store.db.prizes);
         this.renderPrizeConfig();
         if (this.hooks.toast) this.hooks.toast('已补满全部限量奖品库存');
@@ -471,7 +532,7 @@
         const res = await Noel.store.rotateOwnerKey(inp.value);
         if (!res.ok) { if (this.hooks.toast) this.hooks.toast(res.error); return; }
         inp.value = '';
-        if (this.hooks.toast) this.hooks.toast('主理人密钥已通过 SHA-256 加密更新');
+        if (this.hooks.toast) this.hooks.toast('主理人密钥已通过 SHA-256 加密更新（已同步云端）');
       });
       this.root.querySelector('#btnSaveSupabase')?.addEventListener('click', async () => {
         const url = this.root.querySelector('#supabaseUrlInput')?.value || '';
@@ -483,24 +544,33 @@
         await Noel.store.saveSupabaseConfig(url, key);
         if (url && key) {
           const synced = await Noel.store.pullSupabaseSnapshotToLocal();
-          if (this.hooks.toast) this.hooks.toast(synced.ok ? `Supabase 云端已连通！同步 ${synced.count} 条记录` : 'Supabase 配置已保存');
-        } else if (this.hooks.toast) {
-          this.hooks.toast('已切换回本地模式');
+          this.startPolling();
+          if (this.hooks.toast) this.hooks.toast(synced.ok ? `Supabase 云端已连通！同步 ${synced.count} 条记录` : (synced.error || 'Supabase 配置已保存'));
+        } else {
+          this.stopPolling();
+          if (this.hooks.toast) this.hooks.toast('已切换回本地模式');
         }
       });
       this.root.querySelector('#btnSyncSupabaseNow')?.addEventListener('click', async () => {
         const res = await Noel.store.pullSupabaseSnapshotToLocal();
-        if (this.hooks.toast) this.hooks.toast(res.ok ? `已同步 ${res.count} 条云端记录` : res.error);
+        if (this.hooks.toast) this.hooks.toast(res.ok ? `云端同步完成，当前共 ${res.count} 条中奖记录` : res.error);
       });
-      this.root.querySelector('#btnAdminSaveConfig')?.addEventListener('click', () => {
+      this.root.querySelector('#btnAdminSaveConfig')?.addEventListener('click', async () => {
         const chkStock = this.root.querySelector('#adminToggleConsumeStock');
         const chkIp = this.root.querySelector('#adminToggleIpLock');
-        Noel.store.updateSettings({
+        const res = await Noel.store.updateSettings({
           prizes: this.draftPrizes,
           consumeStock: chkStock ? chkStock.checked : true,
           ipLockEnabled: chkIp ? chkIp.checked : true
         });
-        if (this.hooks.toast) this.hooks.toast('奖池与静默防重策略已生效');
+        if (!res || !res.ok) {
+          if (this.hooks.toast) this.hooks.toast((res && res.error) || '保存配置失败');
+          return;
+        }
+        this.prizesEditorDirty = false;
+        this.draftPrizes = Noel.deepClone(Noel.store.db.prizes);
+        this.renderPrizeConfig();
+        if (this.hooks.toast) this.hooks.toast('奖池与静默防重策略已保存并同步全网');
       });
     }
 
