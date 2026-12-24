@@ -1,5 +1,6 @@
 /* ==========================================================================
-   NOËL ATELIER · High-DPI Gilded Solstice Wheel with Peg Clapper Physics
+   MAISON NOËL · Haute-Joaillerie Celestial Wheel
+   Embeds bespoke Nano Banana luxury prize portraits inside brass-framed sectors
    ========================================================================== */
 
 (function (global) {
@@ -10,7 +11,8 @@
       this.canvas = canvas;
       this.ctx = canvas.getContext('2d');
       this.prizes = [];
-      this.rotation = 0; // Radians; pointer is at -PI/2 (12 o'clock)
+      this.imageCache = {};
+      this.rotation = 0;
       this.spinning = false;
       this.bulbPhase = 0;
       this.clapperAngle = 0;
@@ -21,18 +23,27 @@
       this.animLoop();
     }
 
+    preloadImages(prizes) {
+      prizes.forEach((p) => {
+        if (!p.image || this.imageCache[p.image]) return;
+        const img = new Image();
+        img.src = p.image;
+        this.imageCache[p.image] = img;
+      });
+    }
+
     setPrizes(prizes) {
       const sameOrder =
         prizes.length === this.prizes.length &&
         prizes.every((p, i) => this.prizes[i] && p.id === this.prizes[i].id);
       this.prizes = prizes.slice();
+      this.preloadImages(this.prizes);
       if (!sameOrder) {
         this.highlightIndex = -1;
       }
       this.draw();
     }
 
-    // Spin smoothly and land cleanly inside targetIndex sector
     spinTo(targetIndex, onComplete) {
       if (this.spinning || this.prizes.length === 0) return;
       this.spinning = true;
@@ -42,17 +53,15 @@
       const slice = (Math.PI * 2) / count;
       const startRot = this.rotation;
 
-      // Pointer sits at top (-PI/2). Sector i spans [rot + i*slice, rot + (i+1)*slice].
-      // To place sector targetIndex under -PI/2 with a slight natural inner offset:
-      const innerOffset = (0.22 + Math.random() * 0.56) * slice;
+      const innerOffset = (0.24 + Math.random() * 0.52) * slice;
       const desiredAngleMod = ((-Math.PI / 2) - (targetIndex * slice + innerOffset)) % (Math.PI * 2);
       const currentMod = startRot % (Math.PI * 2);
       let delta = desiredAngleMod - currentMod;
       while (delta <= 0) delta += Math.PI * 2;
 
-      const fullSpins = (5 + Math.floor(Math.random() * 3)) * Math.PI * 2;
+      const fullSpins = (6 + Math.floor(Math.random() * 2)) * Math.PI * 2;
       const totalDelta = fullSpins + delta;
-      const duration = 5200;
+      const duration = 5400;
       const startTime = performance.now();
 
       this.lastPegIndex = this.getPegIndex(startRot);
@@ -60,22 +69,17 @@
       const step = (now) => {
         const elapsed = now - startTime;
         const t = Math.min(1, elapsed / duration);
-
-        // Quintic ease-out with subtle tension finish
-        const ease = 1 - Math.pow(1 - t, 4.6);
+        const ease = 1 - Math.pow(1 - t, 4.7);
         const prevRot = this.rotation;
         this.rotation = startRot + totalDelta * ease;
 
-        // Detect brass peg crossing at 12 o'clock for physical clapper tick + audio
         const pegIdx = this.getPegIndex(this.rotation);
         if (pegIdx !== this.lastPegIndex) {
           this.lastPegIndex = pegIdx;
           const angularSpeed = Math.abs(this.rotation - prevRot);
           const speedRatio = Math.min(1, angularSpeed * 5.5);
-          this.clapperVel = -0.34 - speedRatio * 0.25;
-          if (Noel.audio) {
-            Noel.audio.playPegTick(speedRatio);
-          }
+          this.clapperVel = -0.32 - speedRatio * 0.24;
+          if (Noel.audio) Noel.audio.playPegTick(speedRatio);
         }
 
         if (t < 1) {
@@ -99,10 +103,7 @@
     }
 
     animLoop() {
-      // Gentle bulb chase (faster during spin)
-      this.bulbPhase += this.spinning ? 0.22 : 0.032;
-
-      // Spring-damper physics for top brass pointer clapper
+      this.bulbPhase += this.spinning ? 0.24 : 0.028;
       const stiffness = 0.24;
       const damping = 0.72;
       this.clapperVel += -this.clapperAngle * stiffness;
@@ -118,79 +119,69 @@
       const size = this.canvas.width;
       const cx = size / 2;
       const cy = size / 2;
-      const outerR = size * 0.46;
-      const wheelR = size * 0.398;
+      const outerR = size * 0.465;
+      const wheelR = size * 0.408;
 
       ctx.clearRect(0, 0, size, size);
 
-      // 1. Outer Velvet Shadow & Brushed Gold Bezel
+      // 1. Ornate Champagne-Gold Filigree Outer Frame
       ctx.save();
-      const bezelGrad = ctx.createRadialGradient(cx, cy - outerR * 0.35, outerR * 0.2, cx, cy, outerR);
-      bezelGrad.addColorStop(0, '#fff2c2');
-      bezelGrad.addColorStop(0.55, '#d9a44a');
-      bezelGrad.addColorStop(0.86, '#8f5d1a');
-      bezelGrad.addColorStop(1, '#58340b');
+      const bezelGrad = ctx.createRadialGradient(cx, cy - outerR * 0.35, outerR * 0.15, cx, cy, outerR);
+      bezelGrad.addColorStop(0, '#fff4cf');
+      bezelGrad.addColorStop(0.52, '#d8a64f');
+      bezelGrad.addColorStop(0.84, '#8d5d1a');
+      bezelGrad.addColorStop(1, '#4c2c08');
 
       ctx.beginPath();
       ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
       ctx.fillStyle = bezelGrad;
       ctx.fill();
 
-      // Inner dark recessed channel for marquee bulbs
+      // Deep velvet recessed bulb track
       ctx.beginPath();
-      ctx.arc(cx, cy, outerR - 11, 0, Math.PI * 2);
-      ctx.fillStyle = '#0c1f2e';
+      ctx.arc(cx, cy, outerR - 10, 0, Math.PI * 2);
+      ctx.fillStyle = '#08171b';
       ctx.fill();
 
-      // Inner gold ring frame
+      // Delicate inner hairline gold trim
       ctx.beginPath();
-      ctx.arc(cx, cy, wheelR + 7, 0, Math.PI * 2);
-      ctx.strokeStyle = '#f5d285';
-      ctx.lineWidth = 4;
+      ctx.arc(cx, cy, wheelR + 6, 0, Math.PI * 2);
+      ctx.strokeStyle = '#f4d389';
+      ctx.lineWidth = 3.2;
       ctx.stroke();
 
-      // 2. Chasing Perimeter Holiday Bulbs (24 bulbs)
+      // 2. Warm Candlelight Pearl Bulbs (24 alternating champagne & ruby pearls)
       const bulbCount = 24;
-      const bulbRingR = (outerR - 11 + wheelR + 7) / 2;
+      const bulbRingR = (outerR - 10 + wheelR + 6) / 2;
       const activeOffset = Math.floor(this.bulbPhase);
       for (let i = 0; i < bulbCount; i++) {
         const angle = (i / bulbCount) * Math.PI * 2 - Math.PI / 2;
         const bx = cx + Math.cos(angle) * bulbRingR;
         const by = cy + Math.sin(angle) * bulbRingR;
         const lit = (i + activeOffset) % 2 === 0;
-        const colorType = i % 3;
+        const isRuby = i % 4 === 2;
 
         ctx.save();
-        let bulbColor = '#ffd875';
-        let glowColor = 'rgba(255, 216, 117, 0.9)';
-        if (colorType === 1) {
-          bulbColor = '#ff6b7f';
-          glowColor = 'rgba(255, 90, 114, 0.85)';
-        } else if (colorType === 2) {
-          bulbColor = '#66e6b8';
-          glowColor = 'rgba(102, 230, 184, 0.82)';
-        }
-
         if (lit) {
-          ctx.shadowColor = glowColor;
-          ctx.shadowBlur = 16;
-          ctx.fillStyle = '#fffdf2';
+          ctx.shadowColor = isRuby ? 'rgba(235, 86, 106, 0.85)' : 'rgba(255, 224, 140, 0.92)';
+          ctx.shadowBlur = 15;
+          ctx.fillStyle = isRuby ? '#ffd7de' : '#fffdf2';
         } else {
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+          ctx.fillStyle = 'rgba(244, 211, 137, 0.2)';
         }
         ctx.beginPath();
-        ctx.arc(bx, by, lit ? 7.5 : 5.5, 0, Math.PI * 2);
+        ctx.arc(bx, by, lit ? 6.8 : 4.8, 0, Math.PI * 2);
         ctx.fill();
 
         if (lit) {
-          ctx.strokeStyle = bulbColor;
-          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = isRuby ? '#e34b60' : '#f4c767';
+          ctx.lineWidth = 2;
           ctx.stroke();
         }
         ctx.restore();
       }
 
-      // 3. Rotating Prize Sectors
+      // 3. Rotating Luxury Velvet Sectors with Framed Nano Banana Portraits
       const prizes = this.prizes;
       const count = Math.max(1, prizes.length);
       const slice = (Math.PI * 2) / count;
@@ -200,26 +191,24 @@
       ctx.rotate(this.rotation);
 
       for (let i = 0; i < count; i++) {
-        const prize = prizes[i] || { emoji: '🎁', name: '圣诞礼遇', tier: 'N' };
+        const prize = prizes[i] || { name: '圣诞礼遇', tier: 'N' };
         const startA = i * slice;
         const endA = startA + slice;
         const midA = startA + slice / 2;
-
         const tierInfo = (Noel.TIERS && Noel.TIERS[prize.tier]) || {
-          wheelBg: ['#173652', '#10273e'],
-          accent: '#8fc5eb'
+          wheelBg: ['#143844', '#0a1e26'],
+          accent: '#f4d389'
         };
 
-        // Alternate subtle tone variation so neighboring same-tier slices stay distinct
-        const alt = i % 2 === 0;
-        const grad = ctx.createRadialGradient(0, 0, 34, 0, 0, wheelR);
+        const grad = ctx.createRadialGradient(0, 0, 50, 0, 0, wheelR);
         if (this.highlightIndex === i) {
-          grad.addColorStop(0, '#fff2bc');
-          grad.addColorStop(0.35, '#d69732');
-          grad.addColorStop(1, '#7a480d');
+          grad.addColorStop(0, '#fff3c4');
+          grad.addColorStop(0.4, '#d99e3b');
+          grad.addColorStop(1, '#6f420c');
         } else {
+          const alt = i % 2 === 0;
           grad.addColorStop(0, alt ? tierInfo.wheelBg[0] : tierInfo.wheelBg[1]);
-          grad.addColorStop(1, alt ? tierInfo.wheelBg[1] : '#091826');
+          grad.addColorStop(1, alt ? tierInfo.wheelBg[1] : '#071419');
         }
 
         ctx.beginPath();
@@ -229,133 +218,138 @@
         ctx.fillStyle = grad;
         ctx.fill();
 
-        // Delicate gold inner arc shimmer on SSR / SR sectors
+        // Outer luxury arc filigree for SSR / SR
         if (prize.tier === 'SSR' || prize.tier === 'SR') {
           ctx.beginPath();
-          ctx.arc(0, 0, wheelR - 14, startA + 0.03, endA - 0.03);
-          ctx.strokeStyle = prize.tier === 'SSR' ? 'rgba(255, 224, 128, 0.72)' : 'rgba(255, 138, 156, 0.55)';
-          ctx.lineWidth = 4;
+          ctx.arc(0, 0, wheelR - 10, startA + 0.035, endA - 0.035);
+          ctx.strokeStyle = prize.tier === 'SSR' ? 'rgba(255, 224, 134, 0.82)' : 'rgba(242, 120, 139, 0.65)';
+          ctx.lineWidth = 3.5;
           ctx.stroke();
         }
 
-        // Crisp radial gold divider line
+        // Gold sector divider line
         ctx.beginPath();
         ctx.moveTo(0, 0);
         ctx.lineTo(Math.cos(startA) * wheelR, Math.sin(startA) * wheelR);
-        ctx.strokeStyle = 'rgba(243, 206, 124, 0.6)';
-        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = 'rgba(244, 211, 137, 0.55)';
+        ctx.lineWidth = 2;
         ctx.stroke();
 
-        // Sector Content (Emoji + Prize Label cleanly framed between outer rim & center collar)
+        // Sector Artwork Portrait + Typography
         ctx.save();
         ctx.rotate(midA);
 
-        const compact = count > 10;
-        const emojiSize = compact ? 26 : count > 7 ? 34 : 38;
-        const fontSize = compact ? 16 : count > 7 ? 20 : 22;
+        const imgR = count <= 8 ? 38 : 28;
+        const imgCenterX = wheelR * 0.81;
+        const img = prize.image ? this.imageCache[prize.image] : null;
 
-        // Subtle tier indicator dot near outer rim
-        ctx.fillStyle = tierInfo.accent;
+        // Circular gold-framed portrait medallion
+        ctx.save();
         ctx.beginPath();
-        ctx.arc(wheelR * 0.94, 0, compact ? 3.5 : 4.2, 0, Math.PI * 2);
+        ctx.arc(imgCenterX, 0, imgR, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.fillStyle = '#071318';
         ctx.fill();
 
-        // Emoji near outer rim
-        ctx.font = `${emojiSize}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(prize.emoji || '🎁', wheelR * 0.84, 0);
+        if (img && img.complete && img.naturalWidth > 0) {
+          ctx.save();
+          ctx.clip();
+          // Rotate upright relative to outer tangent for graceful visual appeal
+          ctx.translate(imgCenterX, 0);
+          ctx.rotate(Math.PI / 2);
+          ctx.drawImage(img, -imgR, -imgR, imgR * 2, imgR * 2);
+          ctx.restore();
+        }
 
-        // Label cleanly oriented radially inward with guaranteed clearance from center hub
-        let label = prize.name || '惊喜礼遇';
-        const maxChars = compact ? 6 : 9;
-        if (label.length > maxChars) label = label.slice(0, maxChars - 1) + '…';
+        ctx.strokeStyle = prize.tier === 'SSR' ? '#ffe28f' : 'rgba(244, 211, 137, 0.82)';
+        ctx.lineWidth = prize.tier === 'SSR' ? 3 : 2;
+        ctx.stroke();
+        ctx.restore();
 
-        const textOuterX = wheelR * 0.725;
-        const hubClearanceR = 104;
-        const maxTextWidth = Math.max(80, textOuterX - hubClearanceR);
+        // Prize Name cleanly placed between portrait medallion & center hub
+        const textOuterX = imgCenterX - imgR - 14;
+        const hubClearance = 104;
+        const maxTextWidth = Math.max(70, textOuterX - hubClearance);
+        let label = prize.name || '圣诞臻礼';
+        if (label.length > 9) label = label.slice(0, 8) + '…';
 
-        ctx.font = `700 ${fontSize}px "PingFang SC", "Microsoft YaHei", sans-serif`;
-        ctx.fillStyle = this.highlightIndex === i ? '#1f1202' : '#fff8e8';
-        ctx.shadowColor = this.highlightIndex === i ? 'transparent' : 'rgba(0, 0, 0, 0.72)';
-        ctx.shadowBlur = 5;
+        ctx.font = `600 ${count > 8 ? 16 : 19}px "Songti SC", "STSong", "PingFang SC", "Microsoft YaHei", serif`;
+        ctx.fillStyle = this.highlightIndex === i ? '#1e1002' : '#fcf5e5';
+        ctx.shadowColor = this.highlightIndex === i ? 'transparent' : 'rgba(0, 0, 0, 0.85)';
+        ctx.shadowBlur = 6;
         ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
         ctx.fillText(label, textOuterX, 0, maxTextWidth);
 
         ctx.restore();
       }
 
-      // Brass rim pegs at every sector boundary
+      // Brass perimeter pegs
       for (let i = 0; i < count; i++) {
         const a = i * slice;
         const px = Math.cos(a) * (wheelR - 5);
         const py = Math.sin(a) * (wheelR - 5);
         ctx.beginPath();
-        ctx.arc(px, py, 6.2, 0, Math.PI * 2);
-        const pegGrad = ctx.createRadialGradient(px - 2, py - 2, 1, px, py, 6.5);
+        ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+        const pegGrad = ctx.createRadialGradient(px - 2, py - 2, 1, px, py, 5.8);
         pegGrad.addColorStop(0, '#fff7d4');
-        pegGrad.addColorStop(1, '#9e681c');
+        pegGrad.addColorStop(1, '#9b641a');
         ctx.fillStyle = pegGrad;
         ctx.fill();
-        ctx.strokeStyle = 'rgba(0,0,0,0.45)';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
       }
 
-      // Center decorative brass collar
+      // Inner ornamental star-compass gold collar
       const hubGrad = ctx.createRadialGradient(0, 0, 18, 0, 0, 84);
-      hubGrad.addColorStop(0, '#ffe8a3');
-      hubGrad.addColorStop(0.75, '#c6892f');
-      hubGrad.addColorStop(1, '#6f430d');
+      hubGrad.addColorStop(0, '#fff0be');
+      hubGrad.addColorStop(0.7, '#c78c31');
+      hubGrad.addColorStop(1, '#683d0b');
       ctx.beginPath();
       ctx.arc(0, 0, 82, 0, Math.PI * 2);
       ctx.fillStyle = hubGrad;
       ctx.fill();
-      ctx.strokeStyle = '#fff2c4';
-      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#fff5d1';
+      ctx.lineWidth = 2.8;
       ctx.stroke();
 
       ctx.restore();
 
-      // 4. Top Spring-Loaded Brass Pointer & Holly Crown (12 o'clock)
+      // 4. Top Articulated Champagne-Gold & Ruby Pointer
       ctx.save();
       ctx.translate(cx, cy - outerR + 18);
       ctx.rotate(this.clapperAngle);
 
-      // Pointer shadow
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.58)';
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
       ctx.shadowBlur = 14;
       ctx.shadowOffsetY = 6;
 
-      // Pointer blade
-      const ptrGrad = ctx.createLinearGradient(-22, 0, 22, 74);
-      ptrGrad.addColorStop(0, '#fff4c8');
-      ptrGrad.addColorStop(0.5, '#e8b658');
-      ptrGrad.addColorStop(1, '#9a6116');
+      const ptrGrad = ctx.createLinearGradient(-20, 0, 20, 74);
+      ptrGrad.addColorStop(0, '#fff5cc');
+      ptrGrad.addColorStop(0.5, '#e7b556');
+      ptrGrad.addColorStop(1, '#925b14');
 
       ctx.beginPath();
-      ctx.moveTo(0, 74);
-      ctx.lineTo(-22, 10);
-      ctx.quadraticCurveTo(0, -14, 22, 10);
+      ctx.moveTo(0, 72);
+      ctx.lineTo(-20, 12);
+      ctx.quadraticCurveTo(0, -14, 20, 12);
       ctx.closePath();
       ctx.fillStyle = ptrGrad;
       ctx.fill();
-      ctx.strokeStyle = '#fff7d8';
-      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#fff8dc';
+      ctx.lineWidth = 2.2;
       ctx.stroke();
 
-      // Crimson ruby jewel inside pointer pivot
+      // Ruby cabochon pivot
       ctx.shadowBlur = 0;
       ctx.beginPath();
-      ctx.arc(0, 14, 11, 0, Math.PI * 2);
-      const rubyGrad = ctx.createRadialGradient(-3, 11, 2, 0, 14, 11);
-      rubyGrad.addColorStop(0, '#ff9aa8');
-      rubyGrad.addColorStop(0.5, '#cf2036');
-      rubyGrad.addColorStop(1, '#6c0815');
+      ctx.arc(0, 14, 10, 0, Math.PI * 2);
+      const rubyGrad = ctx.createRadialGradient(-3, 11, 2, 0, 14, 10);
+      rubyGrad.addColorStop(0, '#ffa3b0');
+      rubyGrad.addColorStop(0.55, '#b8182d');
+      rubyGrad.addColorStop(1, '#5d0611');
       ctx.fillStyle = rubyGrad;
       ctx.fill();
       ctx.strokeStyle = '#ffe59c';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 1.8;
       ctx.stroke();
 
       ctx.restore();

@@ -375,23 +375,8 @@
       const ctx = this.bgCtx;
       ctx.clearRect(0, 0, this.width, this.height);
 
-      // Aurora Borealis
+      // Subtle gentle aurora shimmer (keeps palace backdrop unobstructed)
       this.drawAurora(ctx);
-
-      // Subtle distant pine tree horizon silhouette at bottom
-      ctx.save();
-      ctx.fillStyle = 'rgba(4, 15, 22, 0.55)';
-      ctx.beginPath();
-      ctx.moveTo(0, this.height);
-      const hillStep = 90;
-      for (let x = 0; x <= this.width + hillStep; x += hillStep) {
-        const y = this.height - 26 - Math.sin(x * 0.008) * 14 - Math.cos(x * 0.02) * 8;
-        ctx.lineTo(x, y);
-      }
-      ctx.lineTo(this.width, this.height);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
 
       // Twinkling stars
       for (let i = 0; i < this.stars.length; i++) {
