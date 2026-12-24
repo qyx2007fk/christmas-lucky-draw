@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星雪圣诞 · 奇迹工坊 | Noël Atelier 圣诞抽奖屋</title>
+  <meta name="description" content="鎏金星夜圣诞抽奖工坊 — 支持鎏金轮盘、雪境盲盒拆礼、五连惊喜、自定义奖池/名单、圣诞八音盒音效与专属中奖贺卡导出。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffe6a3'/%3E%3Cstop offset='100%25' stop-color='%23c88b2e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%23081624'/%3E%3Cpath d='M32 10 L42 26 L36 26 L46 40 L38 40 L50 52 L14 52 L26 40 L18 40 L28 26 L22 26 Z' fill='%231e5f45' stroke='url(%23g)' stroke-width='2' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='10' r='4' fill='%23ffe6a3'/%3E%3Ccircle cx='28' cy='32' r='2.5' fill='%23e84a5f'/%3E%3Ccircle cx='37' cy='43' r='2.5' fill='%23ffe6a3'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles/main.css" />
+</head>
+<body>
+  <!-- Atmospheric Canvas Layer (Aurora, Snow, Interactive Starlight, Santa Sleigh) -->
+  <canvas id="atmosphereCanvas" class="canvas-layer canvas-atmosphere" aria-hidden="true"></canvas>
+
+  <!-- Overhead Warm Fairy String Lights -->
+  <div class="fairy-lights" id="fairyLights" aria-hidden="true"></div>
+
+  <!-- Interactive North Star / Crescent Easter Egg -->
+  <button class="north-star-trigger" id="northStarTrigger" type="button" title="点击北极星召唤圣诞雪橇 ✨" aria-label="点击北极星召唤圣诞雪橇">
+    <svg viewBox="0 0 64 64" width="44" height="44" fill="none">
+      <path d="M32 4 L36.5 24 L56 28.5 L36.5 33 L32 53 L27.5 33 L8 28.5 L27.5 24 Z" fill="url(#starGrad)"/>
+      <circle cx="32" cy="28.5" r="4" fill="#fffdf2"/>
+      <defs>
+        <radialGradient id="starGrad" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#fff8d6"/>
+          <stop offset="55%" stop-color="#f5c96b"/>
+          <stop offset="100%" stop-color="#f5c96b" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+    </svg>
+  </button>
+
+  <!-- Main App Shell -->
+  <div class="app-shell">
+    <!-- Top Header Bar -->
+    <header class="top-bar">
+      <div class="brand-lockup">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="38" height="38" fill="none">
+            <circle cx="24" cy="24" r="22" stroke="url(#emblemGold)" stroke-width="1.5" stroke-dasharray="3 3"/>
+            <path d="M24 7 L31 19 L26.5 19 L34 29.5 L28 29.5 L37 39 L11 39 L20 29.5 L14 29.5 L21.5 19 L17 19 Z" fill="url(#treeGrad)" stroke="url(#emblemGold)" stroke-width="1.3" stroke-linejoin="round"/>
+            <path d="M24 4.5 L25.3 7.7 L28.6 8 L26 10.2 L26.8 13.5 L24 11.7 L21.2 13.5 L22 10.2 L19.4 8 L22.7 7.7 Z" fill="#ffe6a3"/>
+            <circle cx="21" cy="25" r="1.8" fill="#e84a5f"/>
+            <circle cx="27.5" cy="33" r="1.8" fill="#ffe6a3"/>
+            <circle cx="19" cy="34.5" r="1.6" fill="#7be0c3"/>
+            <defs>
+              <linearGradient id="emblemGold" x1="0" y1="0" x2="48" y2="48">
+                <stop offset="0%" stop-color="#fff0bc"/>
+                <stop offset="50%" stop-color="#dfaa4e"/>
+                <stop offset="100%" stop-color="#9e6a1f"/>
+              </linearGradient>
+              <linearGradient id="treeGrad" x1="24" y1="8" x2="24" y2="39">
+                <stop offset="0%" stop-color="#2b845e"/>
+                <stop offset="100%" stop-color="#0f3e2d"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-en">NOËL ATELIER · 2026</div>
+          <h1 class="brand-title">星雪圣诞 · 奇迹抽奖屋</h1>
+        </div>
+      </div>
+
+      <!-- Live Countdown Pill -->
+      <div class="festive-countdown" id="festiveCountdown" aria-live="polite">
+        <span class="countdown-dot"></span>
+        <span class="countdown-label" id="countdownLabel">平安夜奇迹时刻</span>
+        <span class="countdown-time" id="countdownTime">--:--:--</span>
+      </div>
+
+      <!-- Toolbar Controls -->
+      <nav class="top-actions" aria-label="工坊控制栏">
+        <button class="icon-pill" id="btnMusic" type="button" title="开关圣诞八音盒 (M)">
+          <span class="pill-icon" id="musicIcon">🎵</span>
+          <span class="pill-text" id="musicText">八音盒</span>
+        </button>
+        <button class="icon-pill" id="btnSfx" type="button" title="开关交互音效">
+          <span class="pill-icon" id="sfxIcon">🔔</span>
+          <span class="pill-text">音效</span>
+        </button>
+        <button class="icon-pill" id="btnHistory" type="button" title="查看中奖记录 (H)">
+          <span class="pill-icon">📜</span>
+          <span class="pill-text">记录</span>
+          <span class="pill-badge" id="historyBadge">0</span>
+        </button>
+        <button class="icon-pill icon-pill-gold" id="btnSettings" type="button" title="自定义奖池与名单 (S)">
+          <span class="pill-icon">⚙️</span>
+          <span class="pill-text">奖池工坊</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Main Interactive Workspace -->
+    <main class="main-grid">
+      <!-- Left / Center Stage -->
+      <section class="stage-section" aria-label="圣诞抽奖主舞台">
+        <!-- Stage Top Control Ribbon -->
+        <div class="stage-ribbon">
+          <div class="mode-switcher" role="tablist" aria-label="抽奖方式切换">
+            <button class="mode-tab active" id="tabWheel" role="tab" aria-selected="true" data-mode="wheel" type="button">
+              <span class="mode-tab-icon">🎡</span>
+              <span>鎏金圣诞轮盘</span>
+            </button>
+            <button class="mode-tab" id="tabGiftbox" role="tab" aria-selected="false" data-mode="giftbox" type="button">
+              <span class="mode-tab-icon">🎁</span>
+              <span>雪境盲盒拆礼</span>
+            </button>
+          </div>
+
+          <div class="pool-pill" id="activePoolPill" title="点击切换或编辑当前奖池">
+            <span class="pool-pill-tag" id="activePoolTag">当前场景</span>
+            <strong class="pool-pill-name" id="activePoolName">圣诞派对标准奖池</strong>
+          </div>
+        </div>
+
+        <!-- Stage Card Viewport -->
+        <div class="stage-card">
+          <div class="stage-corner corner-tl" aria-hidden="true"></div>
+          <div class="stage-corner corner-tr" aria-hidden="true"></div>
+          <div class="stage-corner corner-bl" aria-hidden="true"></div>
+          <div class="stage-corner corner-br" aria-hidden="true"></div>
+
+          <!-- Mode 1: Gilded Solstice Wheel -->
+          <div class="stage-panel active" id="panelWheel" role="tabpanel" aria-labelledby="tabWheel">
+            <div class="wheel-wrapper">
+              <div class="wheel-aura" aria-hidden="true"></div>
+              <canvas id="wheelCanvas" width="900" height="900" aria-label="鎏金圣诞抽奖轮盘"></canvas>
+              <button class="wheel-center-btn" id="wheelCenterBtn" type="button" aria-label="转动轮盘抽奖">
+                <span class="center-btn-ring"></span>
+                <span class="center-btn-label">开启</span>
+                <span class="center-btn-sub">DRAW</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Mode 2: Enchanted Gift Box Wall -->
+          <div class="stage-panel" id="panelGiftbox" role="tabpanel" aria-labelledby="tabGiftbox">
+            <div class="giftbox-header">
+              <p class="giftbox-hint" id="giftboxHint">
+                ✨ 轻点任意礼盒亲手解开丝带，或点击下方「随机巡礼」让圣诞星光为你挑选！
+              </p>
+              <button class="mini-ghost-btn" id="btnReshuffleBoxes" type="button">
+                🔀 重新洗牌摆放
+              </button>
+            </div>
+            <div class="giftbox-grid" id="giftboxGrid" aria-label="圣诞神秘礼盒墙"></div>
+          </div>
+
+          <!-- Pity / Starlight Charge Meter -->
+          <div class="pity-bar-wrap" id="pityBarWrap">
+            <div class="pity-meta">
+              <span class="pity-label">✨ 星光保底充能 <small id="pityDesc">每 10 抽必出「鎏金挚礼 SR」及以上</small></span>
+              <span class="pity-count" id="pityCountText">0 / 10</span>
+            </div>
+            <div class="pity-track" role="progressbar" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0" id="pityProgress">
+              <div class="pity-fill" id="pityFill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Primary Draw Action Dock -->
+          <div class="action-dock">
+            <div class="participant-input-wrap" title="可选填抽奖人姓名，将印在专属圣诞贺卡上">
+              <span class="input-prefix">🎅</span>
+              <input type="text" id="playerNameInput" maxlength="20" placeholder="输入参与者昵称（可选）" autocomplete="off" />
+            </div>
+
+            <div class="draw-btn-group">
+              <button class="btn-primary-draw" id="btnDrawSingle" type="button">
+                <span class="btn-shimmer" aria-hidden="true"></span>
+                <span class="btn-draw-main">✨ 单抽一次</span>
+                <span class="btn-draw-sub">Space 快捷触发</span>
+              </button>
+              <button class="btn-multi-draw" id="btnDrawFive" type="button">
+                <span class="btn-draw-main">🎄 五连惊喜</span>
+                <span class="btn-draw-sub">连抽含高光时刻</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Sidebar: Prize Showcase & Live Feed -->
+      <aside class="sidebar-section" aria-label="奖池一览与喜报">
+        <!-- Quick Stats Strip -->
+        <div class="stats-strip">
+          <div class="stat-tile">
+            <span class="stat-num" id="statTotalDraws">0</span>
+            <span class="stat-label">累计开启</span>
+          </div>
+          <div class="stat-tile stat-tile-gold">
+            <span class="stat-num" id="statRareHits">0</span>
+            <span class="stat-label">SR+ 奇迹</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-num" id="statRemainingStock">∞</span>
+            <span class="stat-label">奖池余量</span>
+          </div>
+        </div>
+
+        <!-- Prize Showcase Panel -->
+        <div class="glass-panel prize-showcase-panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">🎁 圣诞奖池一览</h2>
+              <p class="panel-sub" id="poolModeSubtitle">实时公示概率 · 可在奖池工坊自由定制</p>
+            </div>
+            <button class="text-link-btn" id="btnQuickEditPool" type="button">编辑奖池 →</button>
+          </div>
+          <div class="prize-list" id="prizeShowcaseList"></div>
+        </div>
+
+        <!-- Live Recent Winners Ticker -->
+        <div class="glass-panel recent-panel">
+          <div class="panel-head">
+            <h2 class="panel-title">🌟 刚刚诞生的幸运</h2>
+            <button class="text-link-btn" id="btnOpenHistoryLink" type="button">全部记录</button>
+          </div>
+          <div class="recent-list" id="recentWinnersList">
+            <div class="empty-note">夜雪初降，按下抽奖按钮开启今晚第一份圣诞奇迹 ❄️</div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Subtle Footer -->
+    <footer class="app-footer">
+      <span>Noël Atelier · 星雪圣诞奇迹工坊</span>
+      <span class="footer-sep">·</span>
+      <span>提示：点击右上角北极星召唤圣诞老人雪橇 · 按 <kbd>Space</kbd> 抽奖 · <kbd>M</kbd> 音乐</span>
+    </footer>
+  </div>
+
+  <!-- Foreground Celebration Canvas (Confetti, Gold Leaf, Fireworks) -->
+  <canvas id="celebrationCanvas" class="canvas-layer canvas-celebration" aria-hidden="true"></canvas>
+
+  <!-- Single / Multi Prize Reveal Modal -->
+  <div class="modal-backdrop" id="revealModal" role="dialog" aria-modal="true" aria-labelledby="revealTitle" hidden>
+    <div class="reveal-rays" id="revealRays" aria-hidden="true"></div>
+    <div class="reveal-dialog" id="revealDialog">
+      <button class="modal-close-float" id="btnCloseReveal" type="button" aria-label="关闭弹窗">✕</button>
+
+      <!-- Single Result Card -->
+      <div class="single-reveal-view" id="singleRevealView">
+        <div class="foil-card" id="foilCard">
+          <div class="foil-sheen" aria-hidden="true"></div>
+          <div class="foil-card-top">
+            <span class="tier-pill" id="revealTierPill">SSR · 圣诞奇迹</span>
+            <span class="card-serial" id="revealSerial">#NOEL-001</span>
+          </div>
+          <div class="reveal-icon-stage">
+            <div class="reveal-icon-halo" id="revealIconHalo"></div>
+            <div class="reveal-emoji" id="revealEmoji">🎄</div>
+          </div>
+          <div class="reveal-winner-line" id="revealWinnerLine">致 幸运旅人</div>
+          <h2 class="reveal-prize-name" id="revealTitle">北极光神秘大奖</h2>
+          <p class="reveal-prize-desc" id="revealDesc">愿你今夜与星河撞个满怀</p>
+          <div class="fortune-box">
+            <span class="fortune-tag">✦ 平安夜好运签 ✦</span>
+            <p class="fortune-text" id="revealFortune">「雪落无声，所有温柔与惊喜都在奔赴你的路上。」</p>
+          </div>
+        </div>
+
+        <div class="reveal-actions">
+          <button class="btn-gold-solid" id="btnDrawAgain" type="button">✨ 再抽一次</button>
+          <button class="btn-glass-action" id="btnDownloadCard" type="button">🖼️ 保存中奖贺卡</button>
+          <button class="btn-glass-action" id="btnCopyResult" type="button">📋 复制喜报</button>
+        </div>
+      </div>
+
+      <!-- Multi (5x) Result Showcase -->
+      <div class="multi-reveal-view" id="multiRevealView" hidden>
+        <div class="multi-header">
+          <span class="tier-pill tier-sr">🎄 圣诞五连惊喜揭晓 🎄</span>
+          <h2 class="multi-title" id="multiTitle">星光满载 · 五份冬日礼遇已送达</h2>
+          <p class="multi-sub" id="multiSub">点击任意一张礼卡可生成并下载专属贺卡</p>
+        </div>
+        <div class="multi-cards-grid" id="multiCardsGrid"></div>
+        <div class="reveal-actions">
+          <button class="btn-gold-solid" id="btnMultiAgain" type="button">🎄 再来五连</button>
+          <button class="btn-glass-action" id="btnCopyMulti" type="button">📋 复制五连战报</button>
+          <button class="btn-glass-action" id="btnCloseMulti" type="button">收下全部礼遇</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings & Prize Pool Studio Drawer -->
+  <div class="drawer-backdrop" id="settingsDrawer" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <div>
+          <h2 id="settingsTitle" class="drawer-title">⚙️ 奖池与名单工坊</h2>
+          <p class="drawer-sub">自由定制圣诞奖品、权重、库存，或一键切换场景预设</p>
+        </div>
+        <button class="drawer-close" id="btnCloseSettings" type="button" aria-label="关闭设置">✕</button>
+      </div>
+
+      <div class="drawer-body">
+        <!-- Preset Scene Switcher -->
+        <section class="studio-block">
+          <h3 class="studio-heading">1. 一键切换场景预设</h3>
+          <div class="preset-grid" id="presetGrid"></div>
+        </section>
+
+        <!-- Draw Rules -->
+        <section class="studio-block">
+          <h3 class="studio-heading">2. 抽奖规则偏好</h3>
+          <div class="rule-toggles">
+            <label class="toggle-row">
+              <span>
+                <strong>✨ 启用 10 抽保底机制</strong>
+                <small>连续 9 次未出 SR/SSR 时，第 10 抽必出高阶大奖</small>
+              </span>
+              <input type="checkbox" id="togglePity" checked />
+              <span class="toggle-switch"></span>
+            </label>
+            <label class="toggle-row">
+              <span>
+                <strong>📦 抽中后自动扣减库存（有限奖品防超发）</strong>
+                <small>开启后库存为 0 的奖项将自动移出本轮抽取池；名单抽人自动去重</small>
+              </span>
+              <input type="checkbox" id="toggleConsumeStock" />
+              <span class="toggle-switch"></span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Batch Name Import (for Party / Name Draw) -->
+        <section class="studio-block" id="rosterImportBlock">
+          <div class="studio-head-row">
+            <h3 class="studio-heading">3. 批量导入名单 / 快速生成奖池</h3>
+            <button class="mini-ghost-btn" id="btnToggleBatchBox" type="button">展开批量粘贴</button>
+          </div>
+          <div class="batch-box" id="batchBox" hidden>
+            <textarea id="batchTextarea" rows="5" placeholder="每行输入一个名字或奖品名称，例如：&#10;小明&#10;小红&#10;林黛玉&#10;圣诞老人"></textarea>
+            <div class="batch-actions">
+              <button class="btn-gold-small" id="btnImportAsRoster" type="button">导入为抽人名单（等概率·不重复）</button>
+              <button class="mini-ghost-btn" id="btnImportAsPrizes" type="button">追加为新奖品</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Prize Item Editor -->
+        <section class="studio-block">
+          <div class="studio-head-row">
+            <h3 class="studio-heading">4. 奖项明细编辑</h3>
+            <div class="studio-btn-pair">
+              <button class="mini-ghost-btn" id="btnRestoreStock" type="button">🔄 补满库存</button>
+              <button class="btn-gold-small" id="btnAddPrize" type="button">＋ 新增奖项</button>
+            </div>
+          </div>
+          <div class="editor-list" id="prizeEditorList"></div>
+        </section>
+      </div>
+
+      <div class="drawer-footer">
+        <button class="mini-danger-btn" id="btnResetAll" type="button">重置全部数据</button>
+        <button class="btn-gold-solid" id="btnSaveSettings" type="button">保存并应用到舞台</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- History & Winner Log Drawer -->
+  <div class="drawer-backdrop" id="historyDrawer" role="dialog" aria-modal="true" aria-labelledby="historyTitle" hidden>
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <div>
+          <h2 id="historyTitle" class="drawer-title">📜 圣诞中奖档案</h2>
+          <p class="drawer-sub">完整记录每一次星雪奇遇，支持一键导出名单与重印贺卡</p>
+        </div>
+        <button class="drawer-close" id="btnCloseHistory" type="button" aria-label="关闭记录">✕</button>
+      </div>
+
+      <div class="drawer-body">
+        <div class="history-summary-bar" id="historySummaryBar"></div>
+        <div class="history-list" id="fullHistoryList"></div>
+      </div>
+
+      <div class="drawer-footer">
+        <button class="mini-danger-btn" id="btnClearHistory" type="button">清空记录</button>
+        <div class="studio-btn-pair">
+          <button class="mini-ghost-btn" id="btnExportCsv" type="button">📥 导出 CSV 名单</button>
+          <button class="btn-gold-solid" id="btnCopyAllHistory" type="button">📋 复制全部记录</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <!-- Scripts (works seamlessly over HTTPS, localhost, and file://) -->
+  <script src="./js/presets.js" defer></script>
+  <script src="./js/audio.js" defer></script>
+  <script src="./js/atmosphere.js" defer></script>
+  <script src="./js/wheel.js" defer></script>
+  <script src="./js/giftbox.js" defer></script>
+  <script src="./js/card-export.js" defer></script>
+  <script src="./js/app.js" defer></script>
+</body>
+</html>
