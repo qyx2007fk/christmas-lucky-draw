@@ -246,38 +246,41 @@
         ctx.lineWidth = 2.4;
         ctx.stroke();
 
-        // Sector Content (Emoji + Prize Label)
+        // Sector Content (Emoji + Prize Label cleanly framed between outer rim & center collar)
         ctx.save();
         ctx.rotate(midA);
 
         const compact = count > 10;
-        const emojiSize = compact ? 30 : count > 7 ? 38 : 44;
-        const fontSize = compact ? 18 : count > 7 ? 22 : 25;
+        const emojiSize = compact ? 26 : count > 7 ? 34 : 38;
+        const fontSize = compact ? 16 : count > 7 ? 20 : 22;
+
+        // Subtle tier indicator dot near outer rim
+        ctx.fillStyle = tierInfo.accent;
+        ctx.beginPath();
+        ctx.arc(wheelR * 0.94, 0, compact ? 3.5 : 4.2, 0, Math.PI * 2);
+        ctx.fill();
 
         // Emoji near outer rim
         ctx.font = `${emojiSize}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(prize.emoji || '🎁', wheelR * 0.78, 0);
+        ctx.fillText(prize.emoji || '🎁', wheelR * 0.84, 0);
 
-        // Label cleanly oriented radially inward
+        // Label cleanly oriented radially inward with guaranteed clearance from center hub
         let label = prize.name || '惊喜礼遇';
-        const maxChars = compact ? 6 : 8;
+        const maxChars = compact ? 6 : 9;
         if (label.length > maxChars) label = label.slice(0, maxChars - 1) + '…';
+
+        const textOuterX = wheelR * 0.725;
+        const hubClearanceR = 104;
+        const maxTextWidth = Math.max(80, textOuterX - hubClearanceR);
 
         ctx.font = `700 ${fontSize}px "PingFang SC", "Microsoft YaHei", sans-serif`;
         ctx.fillStyle = this.highlightIndex === i ? '#1f1202' : '#fff8e8';
-        ctx.shadowColor = this.highlightIndex === i ? 'transparent' : 'rgba(0, 0, 0, 0.7)';
+        ctx.shadowColor = this.highlightIndex === i ? 'transparent' : 'rgba(0, 0, 0, 0.72)';
         ctx.shadowBlur = 5;
         ctx.textAlign = 'right';
-        ctx.fillText(label, wheelR * 0.64, 0);
-
-        // Subtle tier dot near inner hub
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = tierInfo.accent;
-        ctx.beginPath();
-        ctx.arc(wheelR * 0.27, 0, compact ? 4 : 5, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillText(label, textOuterX, 0, maxTextWidth);
 
         ctx.restore();
       }
@@ -300,12 +303,12 @@
       }
 
       // Center decorative brass collar
-      const hubGrad = ctx.createRadialGradient(0, 0, 20, 0, 0, 96);
+      const hubGrad = ctx.createRadialGradient(0, 0, 18, 0, 0, 84);
       hubGrad.addColorStop(0, '#ffe8a3');
       hubGrad.addColorStop(0.75, '#c6892f');
       hubGrad.addColorStop(1, '#6f430d');
       ctx.beginPath();
-      ctx.arc(0, 0, 94, 0, Math.PI * 2);
+      ctx.arc(0, 0, 82, 0, Math.PI * 2);
       ctx.fillStyle = hubGrad;
       ctx.fill();
       ctx.strokeStyle = '#fff2c4';
