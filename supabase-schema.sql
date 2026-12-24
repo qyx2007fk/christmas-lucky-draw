@@ -2,7 +2,7 @@
 -- NOËL · 圣诞奇遇 — Production Supabase Cloud Sync Schema (v2)
 -- Features:
 --   * Full Row-Level Security (RLS) — zero direct public table access
---   * Atomic server-side 50-prize weighted draw with pg_advisory_xact_lock
+--   * Atomic server-side 20-prize weighted draw with pg_advisory_xact_lock
 --   * Real-time cross-device public leaderboard & live stock (zero IP leakage)
 --   * Server-side real IP extraction from HTTP headers (fallback if client fails)
 --   * Complete owner-authenticated Sentinel monitor & admin mutation RPCs
@@ -68,22 +68,22 @@ insert into public.noel_prizes (
   (
     'sr_091', 3,
     '0.91 RMB 圣诞红包', '0.91元红包', 'SR', 'redpacket', 0.91,
-    11, 11, 11, './assets/gift-box-red.jpg',
-    '限量 11 份 · 冬日暖心圣诞红包，已自动存入个人卡包',
+    4, 4, 4, './assets/gift-box-red.jpg',
+    '限量 4 份 · 冬日暖心圣诞红包，已自动存入个人卡包',
     '请凭此卡包凭证截图，向我本人联系领取 ¥0.91 圣诞红包'
   ),
   (
     'r_008', 4,
     '0.08 RMB 圣诞红包', '0.08元红包', 'R', 'redpacket', 0.08,
-    17, 17, 17, './assets/gift-box-emerald.jpg',
-    '限量 17 份 · 初雪幸运小红包，已自动存入个人卡包',
+    6, 6, 6, './assets/gift-box-emerald.jpg',
+    '限量 6 份 · 初雪幸运小红包，已自动存入个人卡包',
     '请凭此卡包凭证截图，向我本人联系领取 ¥0.08 圣诞红包'
   ),
   (
     'n_log', 5,
     '滚木', '滚木', 'N', 'log', 0,
-    20, 20, 20, './assets/prize-log.svg',
-    '限量 20 份 · 一根戴着圣诞帽滚过雪地的松木，喜提非酋认证',
+    8, 8, 8, './assets/prize-log.svg',
+    '限量 8 份 · 一根戴着圣诞帽滚过雪地的松木，喜提非酋认证',
     '平安夜非酋纪念认证 · 愿来年欧气爆棚！'
   )
 on conflict (id) do nothing;
@@ -732,7 +732,7 @@ begin
     return jsonb_build_object('ok', false, 'reason', 'NOT_LOGGED_IN', 'error', '请先输入名字入场');
   end if;
 
-  -- Serialize all concurrent draws atomically to guarantee exact 50-item stock & monotonic serials
+  -- Serialize all concurrent draws atomically to guarantee exact prize stock & monotonic serials
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('noel_christmas_draw_lock'));
 
   select * into v_cfg from public.noel_config where id = 1 for update;
@@ -833,7 +833,7 @@ begin
     return jsonb_build_object(
       'ok', false,
       'reason', 'OUT_OF_STOCK',
-      'error', '今夜全部 50 份圣诞礼遇已抽完，感谢你的到来！',
+      'error', '今夜全部圣诞礼遇已抽完，感谢你的到来！',
       'state', noel_internal.build_public_state(v_account, v_net.ip_hash, v_net.device_id)
     );
   end if;

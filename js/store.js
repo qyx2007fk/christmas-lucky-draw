@@ -1,7 +1,7 @@
 /* ==========================================================================
    Noël · 圣诞奇遇 — Real-Time Supabase Cloud Sync, Silent IP/Geo Guard
-   & Atomic 50-Prize Pool
-   MYSTERY (1), SSR ¥30 (1), SR ¥0.91 (11), R ¥0.08 (17), N 滚木 (20)
+   & Atomic 20-Prize Pool
+   MYSTERY (1), SSR ¥30 (1), SR ¥0.91 (4), R ¥0.08 (6), N 滚木 (8)
    ========================================================================== */
 
 (function (global) {
@@ -83,8 +83,8 @@
     '平安夜风雪正好，宜许愿、宜重逢、宜满载星光而归。'
   ];
 
-  // Exact 50-Prize Finite Christmas Pool:
-  // MYSTERY: 1, SSR (¥30): 1, SR (¥0.91): 11, R (¥0.08): 17, N (滚木): 20
+  // Exact 20-Prize Finite Christmas Pool:
+  // MYSTERY: 1, SSR (¥30): 1, SR (¥0.91): 4, R (¥0.08): 6, N (滚木): 8
   const DEFAULT_PRIZES = [
     {
       id: 'mystery_1',
@@ -121,11 +121,11 @@
       tier: 'SR',
       kind: 'redpacket',
       amount: 0.91,
-      weight: 11,
-      stock: 11,
-      maxStock: 11,
+      weight: 4,
+      stock: 4,
+      maxStock: 4,
       image: './assets/gift-box-red.jpg',
-      desc: '限量 11 份 · 冬日暖心圣诞红包，已自动存入个人卡包',
+      desc: '限量 4 份 · 冬日暖心圣诞红包，已自动存入个人卡包',
       claimNote: '请凭此卡包凭证截图，向我本人联系领取 ¥0.91 圣诞红包'
     },
     {
@@ -135,11 +135,11 @@
       tier: 'R',
       kind: 'redpacket',
       amount: 0.08,
-      weight: 17,
-      stock: 17,
-      maxStock: 17,
+      weight: 6,
+      stock: 6,
+      maxStock: 6,
       image: './assets/gift-box-emerald.jpg',
-      desc: '限量 17 份 · 初雪幸运小红包，已自动存入个人卡包',
+      desc: '限量 6 份 · 初雪幸运小红包，已自动存入个人卡包',
       claimNote: '请凭此卡包凭证截图，向我本人联系领取 ¥0.08 圣诞红包'
     },
     {
@@ -149,11 +149,11 @@
       tier: 'N',
       kind: 'log',
       amount: 0,
-      weight: 20,
-      stock: 20,
-      maxStock: 20,
+      weight: 8,
+      stock: 8,
+      maxStock: 8,
       image: './assets/prize-log.svg',
-      desc: '限量 20 份 · 一根戴着圣诞帽滚过雪地的松木，喜提非酋认证',
+      desc: '限量 8 份 · 一根戴着圣诞帽滚过雪地的松木，喜提非酋认证',
       claimNote: '平安夜非酋纪念认证 · 愿来年欧气爆棚！'
     }
   ];
@@ -1035,7 +1035,7 @@
         return {
           ok: false,
           reason: 'OUT_OF_STOCK',
-          error: '今夜全部 50 份圣诞礼遇已抽完，感谢你的到来！'
+          error: '今夜全部 20 份圣诞礼遇已抽完，感谢你的到来！'
         };
       }
 
@@ -1226,7 +1226,7 @@
           p.stock = target;
         }
       });
-      this.pushEvent('admin', '主理人补满了全部 50 份奖品库存');
+      this.pushEvent('admin', '主理人补满了全部 20 份奖品库存');
       this.saveDB();
       return { ok: true };
     }
@@ -1252,7 +1252,7 @@
           p.stock = target;
         }
       });
-      this.pushEvent('admin', '主理人已清空全部监控档案并恢复 50 份库存');
+      this.pushEvent('admin', '主理人已清空全部监控档案并恢复 20 份库存');
       this.saveDB();
       return { ok: true };
     }

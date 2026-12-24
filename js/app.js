@@ -1,7 +1,7 @@
 /* ==========================================================================
    Noël · 圣诞奇遇 Application Controller
    Name-Only Login, Alpha-Cutout Snow Globe, 5.3s Prismatic Cinema,
-   50-Prize Exhaustion Lock, Personal Wallet & Real-Time Leaderboard
+   20-Prize Exhaustion Lock, Personal Wallet & Real-Time Leaderboard
    ========================================================================== */
 
 (function (global) {
@@ -425,7 +425,9 @@
       if (el.stockRemainingBadge) {
         el.stockRemainingBadge.classList.toggle('is-sold-out', soldOut);
         if (soldOut) {
-          el.stockRemainingBadge.textContent = `今夜 ${stockTotals.totalMax || 50} 份礼遇已全部抽完`;
+          el.stockRemainingBadge.textContent = `今夜 ${stockTotals.totalMax || 20} 份礼遇已全部抽完`;
+          const soldTitle = el.ctaSoldOutBox?.querySelector('.sold-out-title');
+          if (soldTitle) soldTitle.textContent = `今夜 ${stockTotals.totalMax || 20} 份圣诞礼遇已全部抽完`;
         } else if (!stockTotals.hasUnlimited) {
           el.stockRemainingBadge.textContent = `今夜礼遇余量 ${stockTotals.remaining} / ${stockTotals.totalMax} 份`;
         } else {
@@ -890,7 +892,7 @@
 
     store.subscribe(() => { if (!isAnimating) syncView(); });
 
-    // Background cross-device sync for guest leaderboard, live 50-item stock & wallet
+    // Background cross-device sync for guest leaderboard, live 20-item stock & wallet
     if (store.hasSupabaseConfig()) {
       if (store.session && store.session.role === 'owner') {
         store.pullSupabaseSnapshotToLocal();
