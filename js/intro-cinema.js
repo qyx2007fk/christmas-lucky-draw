@@ -152,7 +152,7 @@
       this.running = true;
       this.overlay.hidden = false;
       this.overlay.classList.remove('is-parting', 'is-done');
-      if (this.palaceImg) this.palaceImg.classList.add('is-intro-blur');
+      if (this.palaceImg) this.palaceImg.classList.add('is-intro-anim', 'is-intro-blur');
 
       this.resize();
       this.seed();
@@ -176,7 +176,10 @@
       this.finished = true;
       this.running = false;
       if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = null; }
-      if (this.palaceImg) this.palaceImg.classList.remove('is-intro-blur');
+      if (this.palaceImg) {
+        this.palaceImg.classList.remove('is-intro-blur');
+        setTimeout(() => { this.palaceImg && this.palaceImg.classList.remove('is-intro-anim'); }, instant ? 120 : 1700);
+      }
 
       if (this.overlay) {
         this.overlay.classList.add('is-parting', 'is-done');

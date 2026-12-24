@@ -167,26 +167,23 @@ button { cursor: pointer; }
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: scale(1.06);
-  will-change: transform, filter;
+  transform: scale(1.04) translateZ(0);
   filter: brightness(0.92) contrast(1.04) saturate(1.08);
-  transition: transform 1.65s cubic-bezier(0.22, 1, 0.36, 1), filter 1.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.palace-img.is-intro-anim {
+  will-change: transform, filter;
+  transition: transform 1.6s cubic-bezier(0.22, 1, 0.36, 1), filter 1.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .palace-img.is-intro-blur {
-  transform: scale(1.18);
-  filter: blur(15px) brightness(0.45) contrast(1.06) saturate(1.18);
+  transform: scale(1.16) translateZ(0);
+  filter: blur(12px) brightness(0.45) contrast(1.06) saturate(1.16);
 }
 .palace-godrays {
   position: absolute;
-  inset: -20%;
-  background: conic-gradient(from 210deg at 50% 8%, transparent 0deg 20deg, rgba(255,232,175,0.065) 30deg, transparent 42deg 80deg, rgba(96,210,180,0.045) 94deg, transparent 112deg 360deg);
-  filter: blur(26px);
-  animation: swayRays 18s ease-in-out infinite alternate;
-  mix-blend-mode: screen;
-}
-@keyframes swayRays {
-  from { transform: rotate(-4deg); opacity: 0.7; }
-  to { transform: rotate(5deg); opacity: 1; }
+  inset: 0;
+  background:
+    radial-gradient(ellipse 68% 48% at 50% 6%, rgba(255, 232, 175, 0.09) 0%, rgba(96, 210, 180, 0.04) 48%, transparent 78%);
+  pointer-events: none;
 }
 .palace-vignette {
   position: absolute;
@@ -304,16 +301,18 @@ body.is-admin-view .north-star-trigger {
 .satin-sheen {
   position: absolute;
   top: 0;
-  left: -110%;
+  left: 0;
   width: 52%;
   height: 100%;
   background: linear-gradient(105deg, transparent, rgba(255, 248, 228, 0.36), transparent);
-  animation: sheenSlide 4s ease-in-out infinite;
+  transform: translateX(-160%);
+  animation: sheenSlide 4.2s ease-in-out infinite;
   pointer-events: none;
+  will-change: transform;
 }
 @keyframes sheenSlide {
-  0%, 64% { left: -110%; }
-  100% { left: 160%; }
+  0%, 62% { transform: translateX(-160%); }
+  100% { transform: translateX(340%); }
 }
 
 .btn-outline-silk {
@@ -531,12 +530,11 @@ body.is-admin-view .north-star-trigger {
   padding: 8px 15px;
   border-radius: 999px;
   border: 0.5px solid rgba(245, 226, 194, 0.24);
-  background: rgba(9, 13, 22, 0.48);
-  backdrop-filter: blur(12px);
+  background: rgba(9, 13, 22, 0.76);
   color: var(--pearl);
   font-size: 12.5px;
   letter-spacing: 0.04em;
-  transition: all 0.22s;
+  transition: border-color 0.2s, background-color 0.2s;
 }
 .silk-nav-btn:hover { border-color: var(--champagne); background: rgba(245, 226, 194, 0.12); }
 .silk-nav-btn.active-on { border-color: rgba(110, 219, 184, 0.6); background: rgba(24, 92, 74, 0.36); }
@@ -607,9 +605,8 @@ body.is-admin-view .north-star-trigger {
   margin-top: 12px;
   padding: 5px 16px;
   border-radius: 999px;
-  background: rgba(9, 13, 22, 0.56);
+  background: rgba(9, 13, 22, 0.76);
   border: 0.5px solid rgba(245, 226, 194, 0.34);
-  backdrop-filter: blur(12px);
   font-size: 12.5px;
   letter-spacing: 0.08em;
   color: var(--champagne);
@@ -640,7 +637,7 @@ body.is-admin-view .north-star-trigger {
   display: grid;
   place-items: center;
   margin: 4px auto;
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  contain: layout style;
 }
 .fortune-wheel-canvas {
   width: 100%;
@@ -664,7 +661,6 @@ body.is-admin-view .north-star-trigger {
   box-shadow: 0 0 34px rgba(255, 232, 168, 0.55);
 }
 .wheel-center-hitbox:disabled { cursor: default; }
-.wheel-stage-shell.is-spinning { filter: drop-shadow(0 0 24px rgba(246, 212, 134, 0.28)); }
 
 .hero-action-slot {
   width: min(100%, 620px);
@@ -683,9 +679,8 @@ body.is-admin-view .north-star-trigger {
   flex-wrap: wrap;
   padding: 13px 20px;
   border-radius: 999px;
-  background: rgba(9, 13, 22, 0.72);
+  background: rgba(9, 13, 22, 0.86);
   border: 0.5px solid var(--hairline-strong);
-  backdrop-filter: blur(18px);
   box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
 }
 .keepsake-thumb { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; border: 1px solid var(--gold-soft); }
@@ -758,54 +753,43 @@ body.is-admin-view .north-star-trigger {
 .prize-boutique-card {
   position: relative;
   border-radius: 22px;
-  background: linear-gradient(180deg, rgba(13, 18, 29, 0.62) 0%, rgba(7, 10, 18, 0.86) 100%);
+  background: linear-gradient(180deg, rgba(13, 18, 29, 0.84) 0%, rgba(7, 10, 18, 0.94) 100%);
   border: 0.5px solid var(--hairline);
-  backdrop-filter: blur(12px);
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  transition: transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease;
+  transition: transform 0.24s ease, border-color 0.24s ease;
 }
 .prize-boutique-card:hover {
-  transform: translateY(-6px);
+  transform: translateY(-5px);
   border-color: var(--hairline-strong);
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.62);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.56);
 }
 
-/* HOLOGRAPHIC PRISMATIC RAINBOW MYSTERY GIFT CARD (炫彩唯一神秘大奖!) */
-@property --prism-angle {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: false;
-}
-@keyframes prismSpin {
-  to { --prism-angle: 360deg; }
-}
-
+/* HOLOGRAPHIC PRISMATIC RAINBOW MYSTERY GIFT CARD (GPU-friendly zero paint thrash!) */
 .prize-boutique-card.is-mystery {
   border: 1.5px solid transparent;
   background:
-    linear-gradient(180deg, rgba(20, 14, 34, 0.82), rgba(8, 10, 20, 0.94)) padding-box,
-    conic-gradient(from var(--prism-angle), #ff8ce0, #7eeeff, #ffe485, #a992ff, #ff8ce0) border-box;
-  animation: prismSpin 5.5s linear infinite;
+    linear-gradient(180deg, rgba(22, 15, 38, 0.92), rgba(8, 10, 20, 0.96)) padding-box,
+    linear-gradient(130deg, #ff8ce0, #7eeeff, #ffe485, #a992ff, #ff8ce0) border-box;
   box-shadow:
-    0 22px 52px rgba(0, 0, 0, 0.68),
-    0 0 36px rgba(255, 152, 232, 0.26),
-    0 0 64px rgba(126, 238, 255, 0.16);
+    0 18px 42px rgba(0, 0, 0, 0.62),
+    0 0 28px rgba(255, 152, 232, 0.24),
+    0 0 46px rgba(126, 238, 255, 0.14);
 }
 .prize-boutique-card.is-mystery .prize-art-wrap::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(125deg, rgba(255,140,224,0.22) 0%, rgba(126,238,255,0.18) 38%, rgba(255,228,133,0.24) 72%, rgba(169,146,255,0.2) 100%);
-  mix-blend-mode: color-dodge;
-  background-size: 220% 220%;
-  animation: holoShimmer 4.5s ease-in-out infinite;
+  background: linear-gradient(115deg, transparent 22%, rgba(255,168,236,0.28) 44%, rgba(126,238,255,0.24) 56%, transparent 78%);
+  transform: translateX(-100%);
+  animation: holoSweep 4.6s ease-in-out infinite;
   pointer-events: none;
+  will-change: transform;
 }
-@keyframes holoShimmer {
-  0%, 100% { background-position: 0% 50%; opacity: 0.72; }
-  50% { background-position: 100% 50%; opacity: 1; }
+@keyframes holoSweep {
+  0%, 35% { transform: translateX(-105%); }
+  100% { transform: translateX(115%); }
 }
 
 .prize-boutique-card.is-ssr {
@@ -932,10 +916,8 @@ body.is-admin-view .north-star-trigger {
 .leaderboard-section {
   padding: 28px 30px;
   border-radius: 26px;
-  background: rgba(9, 13, 22, 0.62);
+  background: rgba(9, 13, 22, 0.84);
   border: 0.5px solid var(--hairline);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
 }
 
 .leaderboard-head {
@@ -1051,12 +1033,12 @@ body.is-admin-view .north-star-trigger {
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: rgba(4, 7, 13, 0.8);
-  backdrop-filter: blur(16px);
+  background: rgba(4, 7, 13, 0.82);
+  backdrop-filter: blur(8px);
   display: grid;
   place-items: center;
   padding: 20px;
-  animation: fadeIn 0.25s ease;
+  animation: fadeIn 0.22s ease;
 }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
@@ -1095,8 +1077,7 @@ body.is-admin-view .north-star-trigger {
   border: 1.5px solid transparent;
   background:
     radial-gradient(circle at 50% 16%, #2f1844 0%, #0e1022 60%, #060710 100%) padding-box,
-    conic-gradient(from var(--prism-angle), #ff8ce0, #7eeeff, #ffe485, #a992ff, #ff8ce0) border-box;
-  animation: prismSpin 5s linear infinite;
+    linear-gradient(130deg, #ff8ce0, #7eeeff, #ffe485, #a992ff, #ff8ce0) border-box;
 }
 .editorial-reveal-card.is-ssr {
   background: radial-gradient(circle at 50% 14%, #452b0e 0%, #171009 58%, #08070b 100%);
@@ -1171,9 +1152,8 @@ body.is-admin-view .north-star-trigger {
 .wallet-voucher.is-mystery {
   border: 1.5px solid transparent;
   background:
-    linear-gradient(135deg, rgba(46, 22, 68, 0.88), rgba(12, 16, 30, 0.95)) padding-box,
-    conic-gradient(from var(--prism-angle), #ff8ce0, #7eeeff, #ffe485, #a992ff, #ff8ce0) border-box;
-  animation: prismSpin 5s linear infinite;
+    linear-gradient(135deg, rgba(46, 22, 68, 0.92), rgba(12, 16, 30, 0.96)) padding-box,
+    linear-gradient(130deg, #ff8ce0, #7eeeff, #ffe485, #a992ff, #ff8ce0) border-box;
 }
 .wallet-voucher.is-log {
   background: linear-gradient(135deg, rgba(30, 44, 58, 0.65), rgba(11, 16, 26, 0.94));
