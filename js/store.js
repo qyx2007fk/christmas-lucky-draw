@@ -465,7 +465,10 @@
       this.db = this.loadDB();
       this.db.users = {};
       this.db.draws = [];
-      this.restoreAllStock();
+      this.db.prizes.forEach((p) => {
+        if (p.maxStock > 0) p.stock = p.maxStock;
+      });
+      this.saveDB();
     }
 
     // Seed realistic Christmas Eve party demo records so host can preview charts instantly

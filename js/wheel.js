@@ -271,7 +271,7 @@
         const hubClearance = 104;
         const maxTextWidth = Math.max(70, textOuterX - hubClearance);
         let label = prize.name || '圣诞臻礼';
-        if (label.length > 9) label = label.slice(0, 8) + '…';
+        if (label.length > 11) label = label.slice(0, 10) + '…';
 
         ctx.font = `600 ${count > 8 ? 16 : 19}px "Songti SC", "STSong", "PingFang SC", "Microsoft YaHei", serif`;
         ctx.fillStyle = this.highlightIndex === i ? '#1e1002' : '#fcf5e5';

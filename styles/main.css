@@ -92,15 +92,15 @@ code {
   object-fit: cover;
   object-position: center center;
   transform: scale(1.02);
-  filter: brightness(0.86) contrast(1.06) saturate(1.08);
+  filter: brightness(0.96) contrast(1.05) saturate(1.1);
 }
 
 .palace-vignette {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse at 50% 42%, rgba(5, 16, 19, 0.38) 0%, rgba(4, 12, 16, 0.68) 65%, rgba(3, 9, 12, 0.88) 100%),
-    linear-gradient(180deg, rgba(4, 11, 15, 0.56) 0%, rgba(4, 11, 15, 0.22) 38%, rgba(4, 11, 15, 0.72) 100%);
+    radial-gradient(ellipse at 50% 42%, rgba(5, 16, 19, 0.24) 0%, rgba(4, 12, 16, 0.5) 68%, rgba(3, 9, 12, 0.72) 100%),
+    linear-gradient(180deg, rgba(4, 11, 15, 0.42) 0%, rgba(4, 11, 15, 0.14) 40%, rgba(4, 11, 15, 0.56) 100%);
 }
 
 .canvas-layer {
