@@ -82,11 +82,11 @@
             <strong class="kpi-value">${stats.ipBlockedAttempts}</strong>
             <span class="kpi-sub">总防重拦截 ${stats.blockedAttempts} 次（对宾客隐身）</span>
           </div>
-          <div class="sentinel-kpi">
-            <span class="kpi-kicker">WALLET CARDS</span>
-            <span class="kpi-label">卡券海报下载</span>
-            <strong class="kpi-value">${stats.cardDownloads}</strong>
-            <span class="kpi-sub">${store.db.ipLockEnabled ? '静默 IP 锁：开启' : '静默 IP 锁：关闭'}</span>
+          <div class="sentinel-kpi${stats.stockTotals.isSoldOut ? ' kpi-crimson' : ''}">
+            <span class="kpi-kicker">POOL INVENTORY</span>
+            <span class="kpi-label">奖池剩余库存</span>
+            <strong class="kpi-value">${stats.stockTotals.isSoldOut ? '已售罄' : `${stats.stockTotals.remaining} <small>/ ${stats.stockTotals.totalMax}</small>`}</strong>
+            <span class="kpi-sub">卡券下载 ${stats.cardDownloads} 次 · ${store.db.ipLockEnabled ? '静默 IP 锁开启' : 'IP 锁关闭'}</span>
           </div>
         `;
       }
@@ -531,7 +531,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `NoelSentinel_圣夜中奖与IP台账_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `NoelSentinel_圣诞中奖与IP台账_${new Date().toISOString().slice(0, 10)}.csv`;
       document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
       if (this.hooks.toast) this.hooks.toast('已导出含 IP、位置与红包金额的 CSV 报表');
     }

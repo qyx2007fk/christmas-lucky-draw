@@ -96,7 +96,7 @@
 
     ctx.fillStyle = '#fbf6ee';
     ctx.font = '600 46px "Noto Serif SC", "Songti SC", Georgia, serif';
-    ctx.fillText(record.kind === 'redpacket' ? '圣 夜 红 包 卡 券 凭 证' : '圣 夜 奇 遇 礼 遇 凭 证', W / 2, 206);
+    ctx.fillText(record.kind === 'redpacket' ? '圣 诞 红 包 卡 券 凭 证' : '圣 诞 奇 遇 礼 遇 凭 证', W / 2, 206);
 
     // 4. Tier & Rank Tag Pill (欧皇 / 非酋)
     const badgeText = tierInfo.rankTag ? `${tierInfo.label}  ·  ${tierInfo.rankTag}` : tierInfo.label;
@@ -153,7 +153,7 @@
 
     ctx.fillStyle = '#f3dfc1';
     ctx.font = '600 22px "Noto Sans SC", "PingFang SC", sans-serif';
-    ctx.fillText(record.kind === 'log' ? '✦ 圣夜纪念备注 ✦' : '✦ 卡包领取备注 ✦', W / 2, noteY + 48);
+    ctx.fillText(record.kind === 'log' ? '✦ 圣诞纪念备注 ✦' : '✦ 卡包领取备注 ✦', W / 2, noteY + 48);
 
     ctx.fillStyle = '#fff9ee';
     ctx.font = '500 27px "Noto Serif SC", "Songti SC", serif';

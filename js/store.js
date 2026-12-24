@@ -1,13 +1,13 @@
 /* ==========================================================================
-   MAISON NOËL · Name-Only Guest Auth, Silent IP/Geo Guard, Wallet & Leaderboard
-   5 Exact Tiers: MYSTERY (Unique Prismatic), SSR ¥30, SR ¥0.91, R ¥0.08, N 滚木
+   Noël · 圣诞奇遇 — Name-Only Auth, Silent IP/Geo Guard & Exact 50-Prize Pool
+   MYSTERY (1), SSR ¥30 (1), SR ¥0.91 (3), R ¥0.08 (5), N 滚木 (40)
    ========================================================================== */
 
 (function (global) {
   const Noel = (global.Noel = global.Noel || {});
 
-  const DB_KEY = 'maison_noel_gala_db_v5';
-  const SESSION_KEY = 'maison_noel_gala_session_v5';
+  const DB_KEY = 'maison_noel_gala_db_v6';
+  const SESSION_KEY = 'maison_noel_gala_session_v6';
 
   // Pre-hashed SHA-256 of owner master key (zero plaintext in public source!)
   const DEFAULT_OWNER_KEY_HASH = '050a117c909727e448e3fc4add8fe09fc364a66f822222fb291a92bd61a50247';
@@ -67,7 +67,7 @@
 
   const FORTUNES = [
     '雪落无声，所有温柔与惊喜都在奔赴你的路上。',
-    '愿今夜壁炉的暖光与最珍贵的人，将你温柔环抱。',
+    '愿今晚壁炉的暖光与最珍贵的人，将你温柔环抱。',
     '圣诞钟声敲响之时，一整年的期盼都将迎来灿烂回响。',
     '极光划破长夜，你心底的小愿望正在悄然发芽。',
     '愿热红酒的香气与初雪的清冽，陪你奔赴滚烫的新一年。',
@@ -76,7 +76,8 @@
     '平安夜风雪正好，宜许愿、宜重逢、宜满载星光而归。'
   ];
 
-  // Exact 5-tier Christmas Prize Pool requested by owner
+  // Exact 50-Prize Finite Christmas Pool:
+  // MYSTERY: 1, SSR (¥30): 1, SR (¥0.91): 3, R (¥0.08): 5, N (滚木): 40
   const DEFAULT_PRIZES = [
     {
       id: 'mystery_1',
@@ -85,11 +86,11 @@
       tier: 'MYSTERY',
       kind: 'mystery',
       amount: 0,
-      weight: 2,
+      weight: 1,
       stock: 1,
       maxStock: 1,
       image: './assets/prize-ssr.jpg',
-      desc: '全场仅此 1 份 · 炫彩星穹终极神秘惊喜，抽中后请直接联系我本人领取',
+      desc: '全场仅 1 份 · 炫彩终极神秘惊喜，抽中后向我本人联系领取',
       claimNote: '全场唯一神秘大奖！请截图此卡包凭证，向我本人联系领取专属惊喜'
     },
     {
@@ -99,11 +100,11 @@
       tier: 'SSR',
       kind: 'redpacket',
       amount: 30,
-      weight: 5,
-      stock: 3,
-      maxStock: 3,
+      weight: 1,
+      stock: 1,
+      maxStock: 1,
       image: './assets/prize-redpacket-ssr.jpg',
-      desc: '鎏金丝绒头等圣诞现金红包 · 已自动存入你的个人卡包',
+      desc: '全场仅 1 份 · 鎏金头等圣诞现金红包，已自动存入个人卡包',
       claimNote: '请凭此卡包凭证截图，向我本人联系领取 ¥30.00 圣诞红包'
     },
     {
@@ -113,11 +114,11 @@
       tier: 'SR',
       kind: 'redpacket',
       amount: 0.91,
-      weight: 18,
-      stock: -1,
-      maxStock: -1,
+      weight: 3,
+      stock: 3,
+      maxStock: 3,
       image: './assets/gift-box-red.jpg',
-      desc: '暖心冬日限定现金红包 · 已自动存入你的个人卡包',
+      desc: '限量 3 份 · 冬日暖心圣诞红包，已自动存入个人卡包',
       claimNote: '请凭此卡包凭证截图，向我本人联系领取 ¥0.91 圣诞红包'
     },
     {
@@ -127,11 +128,11 @@
       tier: 'R',
       kind: 'redpacket',
       amount: 0.08,
-      weight: 30,
-      stock: -1,
-      maxStock: -1,
+      weight: 5,
+      stock: 5,
+      maxStock: 5,
       image: './assets/gift-box-emerald.jpg',
-      desc: '初雪幸运圣诞小红包 · 蚊子腿也是爱，已存入你的个人卡包',
+      desc: '限量 5 份 · 初雪幸运小红包，已自动存入个人卡包',
       claimNote: '请凭此卡包凭证截图，向我本人联系领取 ¥0.08 圣诞红包'
     },
     {
@@ -141,11 +142,11 @@
       tier: 'N',
       kind: 'log',
       amount: 0,
-      weight: 45,
-      stock: -1,
-      maxStock: -1,
+      weight: 40,
+      stock: 40,
+      maxStock: 40,
       image: './assets/prize-log.svg',
-      desc: '一根戴着圣诞帽滚过雪地的精致松木，恭喜喜提非酋认证',
+      desc: '限量 40 份 · 一根戴着圣诞帽滚过雪地的松木，喜提非酋认证',
       claimNote: '平安夜非酋纪念认证 · 愿来年欧气爆棚！'
     }
   ];
@@ -178,7 +179,7 @@
     return {
       ownerKeyHash: DEFAULT_OWNER_KEY_HASH,
       consumeStock: true,
-      ipLockEnabled: true, // Strictly enforced silently behind the scenes!
+      ipLockEnabled: true,
       sfxEnabled: true,
       supabaseUrl: '',
       supabaseAnonKey: '',
@@ -349,6 +350,7 @@
               timeStr: formatTime(new Date(ts))
             };
             this.db.draws.push(rec);
+            if (this.db.consumeStock && matchPrize && matchPrize.stock > 0) matchPrize.stock -= 1;
             if (!this.db.users[cd.account]) {
               this.db.users[cd.account] = {
                 account: cd.account,
@@ -387,7 +389,6 @@
       }
     }
 
-    // Silent IP / device collision check (NEVER exposed as "IP error" to guest!)
     checkSilentCollision(accountKey, netInfo) {
       if (!this.db.ipLockEnabled || !netInfo) return null;
       if (netInfo.ipHash && this.db.claimedIps[netInfo.ipHash]) {
@@ -401,7 +402,6 @@
       return null;
     }
 
-    // Name-Only Guest Login! Silent IP & approximate location captured strictly for owner Sentinel
     async loginGuest(rawName) {
       const net = await Noel.ipGuard.ensureReady();
       this.db = this.loadDB();
@@ -444,7 +444,6 @@
         this.pushEvent('login', `宾客「${name}」再次入场 · IP ${net.ip}${net.location ? ' (' + net.location + ')' : ''}`, { account: accountKey, ip: net.ip });
       }
 
-      // Silently log duplicate IP attempt in owner Sentinel only (NEVER tell guest about IP!)
       const silentCollision = !user.hasDrawn ? this.checkSilentCollision(accountKey, net) : null;
       if (silentCollision) {
         user.blockedHits = (user.blockedHits || 0) + 1;
@@ -492,7 +491,7 @@
       this.failedAdminTries = 0;
       this.pushEvent('admin', '主理人已进入 NOËL SENTINEL 实时监控台');
       this.saveDB();
-      this.saveSession({ role: 'owner', account: 'owner', displayName: '殿堂主理人', loginAt: now });
+      this.saveSession({ role: 'owner', account: 'owner', displayName: '活动主理人', loginAt: now });
       return { ok: true };
     }
 
@@ -519,8 +518,6 @@
       return this.db.draws.find((d) => d.id === user.drawId) || null;
     }
 
-    // If the user's IP/device already drew under an earlier name, seamlessly return THAT draw
-    // so they simply see "already participated" without ever knowing IP detection exists!
     getEffectiveDrawForCurrentUser() {
       const user = this.getCurrentUser();
       if (!user) return null;
@@ -549,6 +546,14 @@
       });
     }
 
+    getStockTotals() {
+      const hasUnlimited = !this.db.consumeStock || this.db.prizes.some((p) => p.stock < 0);
+      const remaining = this.db.prizes.reduce((s, p) => s + (p.stock > 0 ? Number(p.stock) : 0), 0);
+      const totalMax = this.db.prizes.reduce((s, p) => s + (p.maxStock > 0 ? Number(p.maxStock) : 0), 0);
+      const isSoldOut = this.getEligiblePrizes().length === 0;
+      return { hasUnlimited, remaining, totalMax, isSoldOut };
+    }
+
     recordCardDownload(record) {
       this.db = this.loadDB();
       this.db.cardDownloads = (this.db.cardDownloads || 0) + 1;
@@ -556,7 +561,6 @@
       this.saveDB();
     }
 
-    // Atomic Draw Execution with 100% silent IP protection (zero mention of IP to guest!)
     async executeDrawForCurrentUser() {
       const net = await Noel.ipGuard.ensureReady();
       this.db = this.loadDB();
@@ -568,7 +572,16 @@
       const user = this.db.users[this.session.account];
       if (!user) return { ok: false, reason: 'USER_MISSING', error: '会话已刷新，请重新输入名字' };
 
-      // Check own account OR silent IP/device lock — both present the exact same warm festive message!
+      // Check global pool exhaustion first!
+      const eligible = this.getEligiblePrizes();
+      if (eligible.length === 0) {
+        return {
+          ok: false,
+          reason: 'OUT_OF_STOCK',
+          error: '今夜全部 50 份圣诞礼遇已抽完，感谢你的到来！'
+        };
+      }
+
       const collision = !user.hasDrawn ? this.checkSilentCollision(user.account, net) : null;
       if (user.hasDrawn || collision) {
         user.blockedHits = (user.blockedHits || 0) + 1;
@@ -586,12 +599,11 @@
         return {
           ok: false,
           reason: 'ALREADY_PARTICIPATED',
-          error: '今夜的圣诞奇遇已为你开启，每位贵宾仅限参与一次，可在「我的卡包」重温礼遇',
+          error: '今夜的圣诞礼遇已为你开启，每位贵宾仅限参与一次，可在「我的卡包」重温凭证',
           existingDraw: this.getEffectiveDrawForCurrentUser()
         };
       }
 
-      // Optional cloud check via Supabase
       if (this.hasSupabaseConfig() && this.db.ipLockEnabled) {
         try {
           const cloudCheck = await this.callSupabaseRpc('check_draw_eligibility', {
@@ -607,22 +619,22 @@
             return {
               ok: false,
               reason: 'ALREADY_PARTICIPATED',
-              error: '今夜的圣诞奇遇已为你开启，每位贵宾仅限参与一次'
+              error: '今夜的圣诞礼遇已为你开启，每位贵宾仅限参与一次'
             };
           }
         } catch (e) {}
       }
 
-      const eligible = this.getEligiblePrizes();
-      if (eligible.length === 0) {
-        return { ok: false, reason: 'OUT_OF_STOCK', error: '今夜的圣诞礼遇已全部派发完毕' };
-      }
-
-      const totalWeight = eligible.reduce((s, p) => s + Math.max(0, Number(p.weight) || 0), 0);
+      // Draw proportionally using remaining stock when finite (exact physical box odds!) or configured weight
+      const getEffectiveWeight = (p) => {
+        if (this.db.consumeStock && p.stock > 0 && p.weight === p.maxStock) return p.stock;
+        return Math.max(0, Number(p.weight) || 0);
+      };
+      const totalWeight = eligible.reduce((s, p) => s + getEffectiveWeight(p), 0);
       let roll = Math.random() * totalWeight;
       let chosen = eligible[eligible.length - 1];
       for (let i = 0; i < eligible.length; i++) {
-        roll -= Math.max(0, Number(eligible[i].weight) || 0);
+        roll -= getEffectiveWeight(eligible[i]);
         if (roll <= 0) { chosen = eligible[i]; break; }
       }
 
@@ -713,7 +725,6 @@
       return { ok: true, chosen, record };
     }
 
-    // Owner Console Actions
     resetUserChance(account) {
       this.db = this.loadDB();
       const user = this.db.users[account];
@@ -773,7 +784,7 @@
     restoreAllStock() {
       this.db = this.loadDB();
       this.db.prizes.forEach((p) => { if (p.maxStock > 0) p.stock = p.maxStock; });
-      this.pushEvent('admin', '主理人补满了所有限量奖品库存');
+      this.pushEvent('admin', '主理人补满了全部 50 份奖品库存');
       this.saveDB();
     }
 
@@ -788,7 +799,7 @@
       this.db.ipBlockedAttempts = 0;
       this.db.cardDownloads = 0;
       this.db.prizes.forEach((p) => { if (p.maxStock > 0) p.stock = p.maxStock; });
-      this.pushEvent('admin', '主理人已清空全部监控档案与 IP 记录');
+      this.pushEvent('admin', '主理人已清空全部监控档案并恢复 50 份库存');
       this.saveDB();
     }
 
@@ -814,8 +825,8 @@
       samples.forEach(([name, ip, loc, tier], idx) => {
         const key = normalizeNameKey(name);
         if (this.db.users[key]) return;
-        const prize = this.db.prizes.find((p) => p.tier === tier) || this.db.prizes[this.db.prizes.length - 1];
-        if (this.db.consumeStock && prize.stock === 0) return;
+        const prize = this.db.prizes.find((p) => p.tier === tier);
+        if (!prize || (this.db.consumeStock && prize.stock === 0)) return;
         if (this.db.consumeStock && prize.stock > 0) prize.stock -= 1;
 
         const ts = now - (samples.length - idx) * 16 * 60 * 1000;
@@ -914,7 +925,6 @@
       const draws = this.db.draws;
       const totalUsers = usersList.length;
       const drawnUsers = usersList.filter((u) => u.hasDrawn).length;
-      const pendingUsers = totalUsers - drawnUsers;
       const participationRate = totalUsers > 0 ? Math.round((drawnUsers / totalUsers) * 100) : 0;
 
       const tierCounts = { MYSTERY: 0, SSR: 0, SR: 0, R: 0, N: 0 };
@@ -931,10 +941,14 @@
         if (d.tier === 'MYSTERY' && !mysteryWinner) mysteryWinner = d.displayName;
       });
 
-      const totalWeight = this.db.prizes.reduce((s, p) => s + Math.max(0, Number(p.weight) || 0), 0);
+      const eligible = this.getEligiblePrizes();
+      const getW = (p) => (this.db.consumeStock && p.stock > 0 && p.weight === p.maxStock ? p.stock : Math.max(0, Number(p.weight) || 0));
+      const totalWeight = eligible.reduce((s, p) => s + getW(p), 0);
+
       const prizeStats = this.db.prizes.map((p) => {
         const wonCount = prizeWinMap[p.id] || 0;
-        const theoreticalPct = totalWeight > 0 ? (Math.max(0, Number(p.weight) || 0) / totalWeight) * 100 : 0;
+        const active = !(this.db.consumeStock && p.stock === 0);
+        const theoreticalPct = active && totalWeight > 0 ? (getW(p) / totalWeight) * 100 : 0;
         const actualPct = draws.length > 0 ? (wonCount / draws.length) * 100 : 0;
         return { ...p, wonCount, theoreticalPct, actualPct };
       });
@@ -956,10 +970,11 @@
         if (bucketMap[key]) bucketMap[key].count += 1;
       });
 
+      const stockTotals = this.getStockTotals();
+
       return {
         totalUsers,
         drawnUsers,
-        pendingUsers,
         participationRate,
         totalDraws: draws.length,
         uniqueIpsCount: uniqueIpSet.size,
@@ -976,6 +991,7 @@
         usersList,
         draws,
         events: this.db.events || [],
+        stockTotals,
         cloudConnected: this.hasSupabaseConfig()
       };
     }

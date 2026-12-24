@@ -1,7 +1,7 @@
 /* ==========================================================================
-   Noël · 圣夜奇遇 — Editorial Parisian Boutique Stylesheet
+   Noël · 圣诞奇遇 — Editorial Parisian Boutique Stylesheet
    Curated Typography (Cormorant Garamond + Noto Serif SC + Noto Sans SC)
-   Soft Smoked-Pearl Glass · Satin Champagne Gold · Prismatic Holographic Glow
+   Desktop & Mobile Portrait Crafted · Satin Gold · Prismatic Holographic Glow
    ========================================================================== */
 
 :root {
@@ -38,10 +38,16 @@ html, body {
   font-family: var(--font-sans);
   font-weight: 400;
   -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
   overflow-x: hidden;
 }
 
-button, input, select { font-family: inherit; color: inherit; }
+button, input, select {
+  font-family: inherit;
+  color: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
 button { cursor: pointer; }
 [hidden] { display: none !important; }
 
@@ -210,7 +216,7 @@ button { cursor: pointer; }
   50% { transform: translateY(-7px); }
 }
 
-.view-screen { position: relative; z-index: 3; min-height: 100vh; }
+.view-screen { position: relative; z-index: 3; min-height: 100vh; min-height: 100dvh; }
 
 /* ==========================================================================
    3. REFINED EDITORIAL TYPOGRAPHY & SATIN BUTTONS
@@ -530,6 +536,39 @@ button { cursor: pointer; }
   filter: drop-shadow(0 6px 22px rgba(0, 0, 0, 0.8));
 }
 
+.stock-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 5px 16px;
+  border-radius: 999px;
+  background: rgba(9, 13, 22, 0.56);
+  border: 0.5px solid rgba(245, 226, 194, 0.34);
+  backdrop-filter: blur(12px);
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  color: var(--champagne);
+  font-variant-numeric: tabular-nums;
+}
+.stock-status-pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #6edbb8;
+  box-shadow: 0 0 8px #6edbb8;
+}
+.stock-status-pill.is-sold-out {
+  border-color: rgba(242, 120, 139, 0.52);
+  background: rgba(89, 12, 26, 0.52);
+  color: #ffd7de;
+}
+.stock-status-pill.is-sold-out::before {
+  background: #f2788b;
+  box-shadow: 0 0 8px #f2788b;
+}
+
 .floating-relic-btn {
   position: relative;
   width: 292px;
@@ -547,6 +586,7 @@ button { cursor: pointer; }
   filter: drop-shadow(0 0 38px rgba(245, 226, 194, 0.45));
 }
 .floating-relic-btn:disabled { cursor: default; }
+.floating-relic-btn.is-locked { opacity: 0.86; }
 
 .relic-ambient-glow {
   position: absolute;
@@ -563,7 +603,7 @@ button { cursor: pointer; }
   justify-content: center;
   margin-top: 6px;
 }
-.ready-cta-wrap { display: flex; flex-direction: column; align-items: center; gap: 11px; }
+.ready-cta-wrap { display: flex; flex-direction: column; align-items: center; gap: 11px; width: 100%; }
 .hero-gentle-note { margin: 0; font-size: 12.5px; font-weight: 300; letter-spacing: 0.08em; color: var(--pearl-soft); text-shadow: 0 2px 12px rgba(0,0,0,0.85); }
 
 .keepsake-pill-card {
@@ -584,6 +624,46 @@ button { cursor: pointer; }
 .keepsake-eyebrow { font-size: 11.5px; color: var(--gold-soft); margin-bottom: 3px; }
 .keepsake-title-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .keepsake-title-line strong { font-family: var(--font-serif); font-size: 17.5px; color: var(--pearl); }
+
+.sold-out-card {
+  width: min(100%, 500px);
+  padding: 20px 26px;
+  border-radius: 22px;
+  background: rgba(18, 12, 20, 0.76);
+  border: 0.8px solid rgba(242, 120, 139, 0.45);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.58);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.sold-out-badge {
+  font-family: var(--font-latin);
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  color: #ffb8c4;
+  padding: 2px 12px;
+  border-radius: 999px;
+  border: 0.5px solid rgba(242, 120, 139, 0.45);
+  background: rgba(142, 27, 47, 0.28);
+}
+.sold-out-title {
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--champagne);
+  margin-top: 2px;
+}
+.sold-out-sub {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 300;
+  color: var(--pearl-soft);
+  line-height: 1.6;
+}
 
 /* ==========================================================================
    6. CURATED 5-PRIZE SHOWCASE (WITH PRISMATIC HOLOGRAPHIC MYSTERY GIFT!)
@@ -1118,8 +1198,8 @@ button { cursor: pointer; }
 
 .table-scroll { overflow-x: auto; }
 .lux-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-.lux-table th { text-align: left; padding: 11px 12px; color: var(--gold-soft); border-bottom: 0.5px solid var(--hairline); white-space: nowrap; font-weight: 500; }
-.lux-table td { padding: 11px 12px; border-bottom: 0.5px solid rgba(255,255,255,0.06); vertical-align: middle; }
+.lux-table th { text-align: left; padding: 10px 9px; color: var(--gold-soft); border-bottom: 0.5px solid var(--hairline); white-space: nowrap; font-weight: 500; }
+.lux-table td { padding: 10px 9px; border-bottom: 0.5px solid rgba(255,255,255,0.06); vertical-align: middle; }
 .user-cell-name { font-weight: 500; color: var(--pearl); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .blk-mini-pill { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: rgba(235,64,86,0.3); color: #ffc5ce; }
 .user-cell-id { font-size: 11.5px; color: var(--pearl-muted); margin-top: 2px; }
@@ -1187,12 +1267,15 @@ button { cursor: pointer; }
 .toast-stack { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 180; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .toast-item { padding: 10px 22px; border-radius: 999px; background: rgba(9, 13, 22, 0.94); border: 0.6px solid var(--hairline-strong); color: var(--champagne); font-size: 13px; box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6); }
 
-/* Responsive */
+/* ==========================================================================
+   10. RESPONSIVE & DEDICATED MOBILE PORTRAIT ADAPTATION (375px - 640px)
+   ========================================================================== */
 @media (max-width: 1160px) {
   .five-prize-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .sentinel-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .sentinel-telemetry-grid, .sentinel-lower-grid, .admin-sys-grid, .supabase-config-grid { grid-template-columns: 1fr; }
 }
+
 @media (max-width: 780px) {
   .five-prize-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .leaderboard-list { grid-template-columns: 1fr; }
@@ -1200,8 +1283,207 @@ button { cursor: pointer; }
   .admin-prize-top { grid-template-columns: 1fr 1fr; }
   .keepsake-pill-card { border-radius: 22px; }
 }
-@media (max-width: 540px) {
-  .view-hall, .view-sentinel { padding: 14px 14px 30px; }
-  .five-prize-grid { grid-template-columns: 1fr; }
-  .glass-pill-input-wrap { padding-left: 16px; }
+
+@media (max-width: 640px) {
+  /* Opening Curtain Mobile Portrait */
+  .intro-en { font-size: 13px; letter-spacing: 0.24em; }
+  .intro-cn { font-size: 34px; letter-spacing: 0.26em; padding-left: 0.26em; }
+  .intro-sub { font-size: 10.5px; letter-spacing: 0.22em; padding: 0 22px; }
+  .intro-skip-btn { bottom: calc(20px + env(safe-area-inset-bottom)); right: 18px; padding: 7px 15px; font-size: 12px; }
+
+  .north-star-trigger { top: max(12px, env(safe-area-inset-top)); right: 12px; }
+
+  /* View 1: Editorial Mobile Portrait Login */
+  .view-login {
+    padding: max(22px, env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));
+  }
+  .login-globe-stage { width: 196px; height: 196px; margin-bottom: 4px; }
+  .eyebrow-serif { font-size: 12.5px; letter-spacing: 0.18em; }
+  .hero-display-title { font-size: 36px; letter-spacing: 0.22em; padding-left: 0.22em; margin-top: 6px; }
+  .hero-poetic-lead { font-size: 13.5px; letter-spacing: 0.08em; margin: 10px 0 14px; }
+  .countdown-whisper { font-size: 12px; padding: 5px 14px; margin-bottom: 22px; }
+
+  .name-only-form { width: 100%; max-width: 356px; }
+  .glass-pill-input-wrap {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 22px;
+  }
+  .glass-pill-input-wrap input {
+    font-size: 16px; /* Prevents iOS Safari auto-zoom */
+    text-align: center;
+    padding: 10px 12px;
+    border-bottom: 0.5px solid rgba(245, 226, 194, 0.16);
+  }
+  .glass-pill-input-wrap .btn-champagne-pill {
+    width: 100%;
+    justify-content: center;
+    padding: 13px 20px;
+    font-size: 15px;
+  }
+
+  /* View 2: Mobile Portrait Hall Navigation & Above-The-Fold Stage */
+  .view-hall, .view-sentinel {
+    padding: max(14px, env(safe-area-inset-top)) 14px calc(32px + env(safe-area-inset-bottom));
+    gap: 22px;
+  }
+  .boutique-nav {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding-bottom: 12px;
+  }
+  .boutique-brand { padding-right: 40px; }
+  .brand-script { font-size: 24px; }
+  .brand-cn { font-size: 15px; letter-spacing: 0.14em; }
+
+  .boutique-nav-right {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+    width: 100%;
+  }
+  .boutique-nav-right .silk-nav-btn {
+    justify-content: center;
+    padding: 8px 6px;
+    font-size: 11.5px;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .boutique-nav-right .silk-nav-btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+  .guest-name-chip {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    padding: 6px 12px 6px 14px;
+  }
+
+  .boutique-main { gap: 38px; }
+  .hero-wish-stage { gap: 8px; }
+  .stage-editorial-title { font-size: 23px; letter-spacing: 0.1em; line-height: 1.38; margin-top: 6px; }
+  .stock-status-pill { margin-top: 9px; font-size: 12px; padding: 4px 13px; }
+  .floating-relic-btn { width: 210px; height: 210px; }
+
+  .hero-action-slot { margin-top: 2px; }
+  .btn-satin-primary {
+    width: 100%;
+    max-width: 344px;
+    padding: 15px 22px;
+    font-size: 15.5px;
+    letter-spacing: 0.12em;
+  }
+  .hero-gentle-note { font-size: 11.5px; line-height: 1.55; padding: 0 8px; }
+
+  .keepsake-pill-card { padding: 14px 15px; gap: 12px; }
+  .keepsake-thumb { width: 46px; height: 46px; }
+  .keepsake-title-line strong { font-size: 16px; }
+  .keepsake-pill-card .btn-champagne-pill { width: 100%; justify-content: center; }
+
+  .sold-out-card { padding: 18px 16px; border-radius: 20px; }
+  .sold-out-title { font-size: 17px; }
+  .sold-out-sub { font-size: 12px; }
+
+  /* 5-Prize Mobile Portrait Grid: Full-Width Prismatic Mystery Banner + Balanced 2x2 Grid */
+  .section-editorial-head { margin-bottom: 16px; }
+  .section-serif-title { font-size: 20px; letter-spacing: 0.18em; padding-left: 0.18em; }
+  .five-prize-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+
+  .prize-boutique-card { border-radius: 18px; }
+  .prize-boutique-card.is-mystery {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: stretch;
+  }
+  .prize-boutique-card.is-mystery .prize-art-wrap {
+    width: 130px;
+    flex-shrink: 0;
+    aspect-ratio: 1 / 1;
+  }
+  .prize-boutique-card.is-mystery .prize-top-tags {
+    flex-direction: column;
+    align-items: flex-start;
+    top: 8px;
+    left: 8px;
+    right: auto;
+    gap: 5px;
+  }
+  .prize-boutique-card.is-mystery .prize-card-body {
+    padding: 12px 13px;
+    justify-content: center;
+  }
+  .prize-boutique-card.is-mystery .prize-card-title { font-size: 15px; }
+
+  .prize-boutique-card:not(.is-mystery) .prize-top-tags { top: 7px; left: 7px; right: 7px; gap: 4px; }
+  .prize-boutique-card:not(.is-mystery) .prize-card-body { padding: 11px 11px 12px; gap: 5px; }
+  .prize-boutique-card:not(.is-mystery) .prize-card-title { font-size: 14px; }
+  .prize-boutique-card:not(.is-mystery) .prize-card-desc { font-size: 11px; line-height: 1.45; }
+  .prize-card-foot { font-size: 10.5px; padding-top: 7px; }
+  .tier-badge { font-size: 9.5px; padding: 2px 7px; }
+  .rank-pill { font-size: 10px; padding: 2px 7px; }
+
+  /* Mobile Portrait Leaderboard */
+  .leaderboard-section { padding: 18px 14px; border-radius: 20px; }
+  .leaderboard-head { flex-direction: column; align-items: stretch; gap: 12px; margin-bottom: 14px; padding-bottom: 12px; }
+  .leaderboard-head .section-serif-title { font-size: 19px; }
+  .lb-filter-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+  .lb-tab { padding: 7px 6px; font-size: 12px; text-align: center; }
+  .lb-item { padding: 10px 12px; gap: 10px; border-radius: 14px; }
+  .lb-thumb { width: 42px; height: 42px; border-radius: 10px; }
+  .lb-name { font-size: 14px; }
+  .lb-prize { font-size: 12px; }
+
+  .boutique-footer { font-size: 11px; text-align: center; gap: 6px; padding-bottom: 6px; }
+  .boutique-footer .footer-sep { display: none; }
+
+  /* Mobile Portrait Cinema & Modals */
+  .wish-skip-btn { top: max(16px, env(safe-area-inset-top)); right: 14px; padding: 7px 14px; font-size: 12px; }
+  .modal-backdrop { padding: 12px; }
+  .modal-close-float { top: 10px; right: 10px; width: 32px; height: 32px; background: rgba(9, 13, 22, 0.85); }
+
+  .reveal-dialog, .wallet-dialog, .sentinel-vault-dialog {
+    max-height: 90dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .editorial-reveal-card { padding: 20px 18px 18px; border-radius: 22px; }
+  .reveal-top-row { padding-right: 32px; }
+  .reveal-art-frame { width: 162px; height: 162px; margin: 14px auto 12px; border-radius: 18px; }
+  .reveal-title { font-size: 23px; }
+  .reveal-desc { font-size: 12.5px; }
+  .reveal-claim-note { font-size: 12px; padding: 10px 12px; margin-top: 12px; }
+  .reveal-fortune { font-size: 12px; margin-top: 11px; }
+  .reveal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .reveal-actions .btn-champagne-pill { grid-column: 1 / -1; justify-content: center; }
+  .reveal-actions .btn-outline-silk { padding: 10px 12px; font-size: 12.5px; }
+
+  .wallet-dialog { padding: 24px 16px 20px; border-radius: 22px; }
+  .wallet-heading { font-size: 21px; }
+  .wallet-voucher { padding: 16px; gap: 13px; }
+  .voucher-top { gap: 12px; }
+  .voucher-img { width: 68px; height: 68px; border-radius: 13px; }
+  .voucher-amount { font-size: 26px; }
+  .voucher-title { font-size: 15.5px; }
+  .voucher-remark-box { font-size: 12.5px; padding: 10px 12px; }
+  .voucher-actions { flex-direction: column; }
+  .voucher-actions > button { width: 100%; justify-content: center; }
+
+  .toast-stack { bottom: calc(16px + env(safe-area-inset-bottom)); width: calc(100% - 28px); align-items: center; }
+  .toast-item { max-width: 100%; text-align: center; font-size: 12.5px; padding: 9px 18px; }
+
+  /* Mobile Portrait Sentinel Console */
+  .sentinel-topbar { padding: 14px; }
+  .sentinel-tab-group { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .admin-tab-btn { padding: 8px 6px; font-size: 11.5px; text-align: center; }
+  .sentinel-panel { padding: 15px 14px; }
+  .dist-row { grid-template-columns: 38px minmax(0, 1fr); gap: 8px; }
+  .dist-metrics { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; text-align: left; }
+}
+
+@media (max-width: 380px) {
+  .hero-display-title { font-size: 32px; letter-spacing: 0.18em; padding-left: 0.18em; }
+  .login-globe-stage { width: 176px; height: 176px; }
+  .floating-relic-btn { width: 188px; height: 188px; }
+  .stage-editorial-title { font-size: 21px; }
+  .prize-boutique-card.is-mystery .prize-art-wrap { width: 112px; }
 }

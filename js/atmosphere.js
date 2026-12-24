@@ -154,8 +154,9 @@
     summonSleigh(withSound = true) {
       if (this.sleigh.active) return;
       this.sleigh.active = true;
-      this.sleigh.x = -380;
-      this.sleigh.y = Math.max(92, Math.min(this.height * 0.2, 180));
+      const drawW = Math.min(410, Math.max(220, this.width * 0.3));
+      this.sleigh.x = -drawW * 0.65;
+      this.sleigh.y = Math.max(76, Math.min(this.height * 0.17, 175));
       this.sleigh.speed = Math.max(2.6, this.width / 460);
       this.sleigh.waveOffset = Math.random() * Math.PI * 2;
       if (withSound && Noel.audio) Noel.audio.playSleighBells(0.95);
@@ -353,45 +354,139 @@
       }
     }
 
+    // Articulated Galloping Santa Sleigh Renderer!
+    // Slices our transparent Nano Banana sprite into 3 living motion zones:
+    //  1) Sleigh (0%..46%): smooth cushioned suspension bob + pulsing golden rear lantern glow
+    //  2) Rear Reindeer (46%..70%): leaping gallop wave + lower-leg rhythmic hoof stride
+    //  3) Lead Reindeer (70%..100%): out-of-phase leaping gallop wave + shimmering hoof sparks!
     drawSantaSleigh(ctx) {
       if (!this.sleigh.active) return;
       const s = this.sleigh;
-      const prevY = s.y + Math.sin(this.time * 1.85 + s.waveOffset) * 18;
+      const prevY = s.y + Math.sin(this.time * 1.85 + s.waveOffset) * 16;
       s.x += s.speed;
-      const y = s.y + Math.sin((this.time + 0.016) * 1.85 + s.waveOffset) * 18;
-      const pitch = Math.atan2(y - prevY, s.speed) * 0.55;
+      const y = s.y + Math.sin((this.time + 0.016) * 1.85 + s.waveOffset) * 16;
+      const pitch = Math.atan2(y - prevY, s.speed) * 0.45;
 
-      const drawW = Math.min(390, Math.max(250, this.width * 0.28));
+      const drawW = Math.min(410, Math.max(240, this.width * 0.3));
       const drawH = drawW * (9 / 16);
 
-      // Rich cascading golden stardust wake trailing behind the gilded sleigh runners
+      // Golden stardust wake behind the sleigh runners + galloping reindeer hoof sparks!
       if (Math.random() > 0.14) {
         for (let k = 0; k < 2; k++) {
           this.sparks.push({
-            x: s.x - drawW * 0.28 + (Math.random() - 0.5) * 24,
+            x: s.x - drawW * 0.28 + (Math.random() - 0.5) * 26,
             y: y + drawH * 0.16 + (Math.random() - 0.5) * 18,
-            vx: -0.9 - Math.random() * 1.4,
-            vy: 0.15 + Math.random() * 0.55,
+            vx: -1.0 - Math.random() * 1.5,
+            vy: 0.12 + Math.random() * 0.55,
             life: 1,
             decay: 0.012 + Math.random() * 0.01,
             size: 1.5 + Math.random() * 2.8,
-            color: Math.random() > 0.3 ? '#ffe79e' : '#ffffff'
+            color: Math.random() > 0.28 ? '#ffe79e' : '#ffffff'
           });
         }
+      }
+      // Sparkling hoof dust kicked off by galloping reindeer!
+      if (Math.random() > 0.45) {
+        const hoofX = s.x + drawW * (0.06 + Math.random() * 0.36);
+        const hoofY = y + drawH * (0.14 + Math.random() * 0.12);
+        this.sparks.push({
+          x: hoofX,
+          y: hoofY,
+          vx: -1.6 - Math.random() * 1.4,
+          vy: 0.4 + Math.random() * 0.8,
+          life: 0.9,
+          decay: 0.022,
+          size: 1.2 + Math.random() * 2.0,
+          color: '#fff5d4'
+        });
       }
 
       const sprite = this.sleighSprite || (this.sleighImg.complete && this.sleighImg.naturalWidth > 0 ? this.sleighImg : null);
       if (sprite) {
+        const sw = sprite.width || sprite.naturalWidth;
+        const sh = sprite.height || sprite.naturalHeight;
+        const t = this.time * 8.6; // Crisp galloping stride cadence (~1.37 strides/sec)
+
         ctx.save();
         ctx.translate(s.x, y);
         ctx.rotate(pitch);
-        ctx.shadowColor = 'rgba(255, 224, 140, 0.55)';
-        ctx.shadowBlur = 18;
-        ctx.drawImage(sprite, -drawW / 2, -drawH / 2, drawW, drawH);
+        ctx.shadowColor = 'rgba(255, 224, 140, 0.52)';
+        ctx.shadowBlur = 16;
+
+        // Zone 1: Sleigh & Santa (0% -> 46% of sprite width) — smooth suspension bob
+        const splitSleigh = 0.46;
+        const sleighBobY = Math.sin(t - 0.6) * 2.4;
+        ctx.drawImage(
+          sprite,
+          0, 0, sw * splitSleigh, sh,
+          -drawW / 2, -drawH / 2 + sleighBobY, drawW * splitSleigh, drawH
+        );
+
+        // Pulsing warm golden aura over the sleigh's rear lantern
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const lanPulse = 0.55 + Math.sin(this.time * 7.5) * 0.25;
+        const lanX = -drawW * 0.355;
+        const lanY = drawH * 0.03 + sleighBobY;
+        const lanGrad = ctx.createRadialGradient(lanX, lanY, 0, lanX, lanY, drawW * 0.085);
+        lanGrad.addColorStop(0, `rgba(255, 244, 198, ${lanPulse})`);
+        lanGrad.addColorStop(1, 'rgba(255, 200, 90, 0)');
+        ctx.fillStyle = lanGrad;
+        ctx.beginPath();
+        ctx.arc(lanX, lanY, drawW * 0.085, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Zone 2 & 3: Articulated Galloping Reindeer Team (46% -> 100%)
+        // Rendered in 22 seamless vertical strips split into upper body (leaping wave)
+        // and lower legs (active forward/backward galloping stride!)
+        const stripCount = 22;
+        const regionStart = splitSleigh;
+        const regionSpan = 1 - regionStart;
+        const bellyRatio = 0.56; // Above = neck/antlers/back; Below = leaping hooves/legs
+
+        for (let i = 0; i < stripCount; i++) {
+          const u0 = regionStart + (i / stripCount) * regionSpan;
+          const u1 = regionStart + ((i + 1) / stripCount) * regionSpan;
+          const uMid = (u0 + u1) * 0.5;
+          const progress = (uMid - regionStart) / regionSpan; // 0 = rear deer, 1 = lead deer
+
+          // Traveling gallop wave: lead pair leaps slightly ahead of rear pair!
+          const phase = t - progress * 2.55;
+          const leapY = Math.sin(phase) * (4.5 + progress * 4.2);
+          const bodyLiftScale = 1 + Math.cos(phase) * 0.035;
+
+          const sx = u0 * sw;
+          const sSliceW = (u1 - u0) * sw + 0.8;
+          const dx = -drawW / 2 + u0 * drawW;
+          const dSliceW = (u1 - u0) * drawW + 0.6;
+
+          // Upper torso, heads & antlers: fluid leaping wave
+          ctx.drawImage(
+            sprite,
+            sx, 0, sSliceW, sh * bellyRatio,
+            dx, -drawH / 2 + leapY, dSliceW, drawH * bellyRatio * bodyLiftScale
+          );
+
+          // Lower legs & hooves: active forward/back galloping stride shear + vertical tuck!
+          const legSwingX = Math.cos(phase * 1.0 + progress * 1.4) * (5.5 + progress * 3.5);
+          const legTuckY = Math.max(0, -Math.sin(phase)) * -4.2;
+          const legStretchH = drawH * (1 - bellyRatio) * (1 + Math.sin(phase) * 0.075);
+
+          ctx.drawImage(
+            sprite,
+            sx, sh * bellyRatio, sSliceW, sh * (1 - bellyRatio),
+            dx + legSwingX * 0.65,
+            -drawH / 2 + drawH * bellyRatio * bodyLiftScale + leapY + legTuckY - 0.8,
+            dSliceW,
+            legStretchH + 1.2
+          );
+        }
+
         ctx.restore();
       }
 
-      if (s.x > this.width + drawW * 0.75) s.active = false;
+      if (s.x > this.width + drawW * 0.78) s.active = false;
     }
 
     drawBackground() {

@@ -1,7 +1,7 @@
 /* ==========================================================================
-   Noël · 圣夜奇遇 Application Controller
-   Name-Only Login, Alpha-Cutout Snow Globe, Painterly Cinema,
-   Personal Red-Packet Wallet, Real-Time 欧皇/非酋 Leaderboard & Stealth Sentinel
+   Noël · 圣诞奇遇 Application Controller
+   Name-Only Login, Alpha-Cutout Snow Globe, 5.3s Prismatic Cinema,
+   50-Prize Exhaustion Lock, Personal Wallet & Real-Time Leaderboard
    ========================================================================== */
 
 (function (global) {
@@ -42,10 +42,12 @@
       btnSwitchAccount: document.getElementById('btnSwitchAccount'),
 
       hallCountdownLine: document.getElementById('hallCountdownLine'),
+      stockRemainingBadge: document.getElementById('stockRemainingBadge'),
       wishCoreBtn: document.getElementById('wishCoreBtn'),
       ctaReadyBox: document.getElementById('ctaReadyBox'),
       btnDrawPrimary: document.getElementById('btnDrawPrimary'),
       ctaClaimedBox: document.getElementById('ctaClaimedBox'),
+      ctaSoldOutBox: document.getElementById('ctaSoldOutBox'),
       claimedPrizeThumb: document.getElementById('claimedPrizeThumb'),
       claimedPrizeName: document.getElementById('claimedPrizeName'),
       claimedRankTag: document.getElementById('claimedRankTag'),
@@ -328,14 +330,29 @@
     function renderHallState(user) {
       const exhausted = store.hasGuestExhaustedChance();
       const effectiveDraw = store.getEffectiveDrawForCurrentUser();
+      const stockTotals = store.getStockTotals();
+      const soldOut = stockTotals.isSoldOut;
 
       el.navGuestName.textContent = user.displayName;
       el.walletBadgeDot.hidden = !effectiveDraw;
-      el.wishCoreBtn.disabled = isAnimating || exhausted;
-      el.btnDrawPrimary.disabled = isAnimating || exhausted;
+      el.wishCoreBtn.disabled = isAnimating || exhausted || soldOut;
+      el.wishCoreBtn.classList.toggle('is-locked', exhausted || soldOut);
+      el.btnDrawPrimary.disabled = isAnimating || exhausted || soldOut;
 
-      el.ctaReadyBox.hidden = exhausted;
+      if (el.stockRemainingBadge) {
+        el.stockRemainingBadge.classList.toggle('is-sold-out', soldOut);
+        if (soldOut) {
+          el.stockRemainingBadge.textContent = `今夜 ${stockTotals.totalMax || 50} 份礼遇已全部抽完`;
+        } else if (!stockTotals.hasUnlimited) {
+          el.stockRemainingBadge.textContent = `今夜礼遇余量 ${stockTotals.remaining} / ${stockTotals.totalMax} 份`;
+        } else {
+          el.stockRemainingBadge.textContent = '圣诞奇遇礼遇开启中';
+        }
+      }
+
+      el.ctaReadyBox.hidden = exhausted || soldOut;
       el.ctaClaimedBox.hidden = !exhausted;
+      if (el.ctaSoldOutBox) el.ctaSoldOutBox.hidden = exhausted || !soldOut;
 
       if (exhausted && effectiveDraw) {
         const tier = Noel.TIERS[effectiveDraw.tier] || Noel.TIERS.N;
@@ -361,17 +378,20 @@
     function renderPrizeShowcase() {
       const prizes = store.db.prizes;
       const eligible = store.getEligiblePrizes();
-      const totalW = eligible.reduce((s, p) => s + Math.max(0, Number(p.weight) || 0), 0);
+      const getW = (p) => (store.db.consumeStock && p.stock > 0 && p.weight === p.maxStock ? p.stock : Math.max(0, Number(p.weight) || 0));
+      const totalW = eligible.reduce((s, p) => s + getW(p), 0);
 
       el.lookbookGrid.innerHTML = prizes.map((p) => {
         const tier = Noel.TIERS[p.tier] || Noel.TIERS.N;
         const depleted = store.db.consumeStock && p.stock === 0;
-        const prob = !depleted && totalW > 0 ? ((Math.max(0, Number(p.weight) || 0) / totalW) * 100).toFixed(1) : '0.0';
+        const prob = !depleted && totalW > 0 ? ((getW(p) / totalW) * 100).toFixed(1) : '0.0';
         const stockText = p.tier === 'MYSTERY'
-          ? (depleted ? '已被欧皇领走' : '全场仅 1 份')
-          : store.db.consumeStock
-            ? (p.stock < 0 ? '不限量' : p.stock === 0 ? '已领完' : `余 ${p.stock} 份`)
-            : '不限量';
+          ? (depleted ? '已被欧皇领走' : `仅 1 份 · 余 ${p.stock}/${p.maxStock}`)
+          : p.tier === 'SSR'
+            ? (depleted ? '已被欧皇领走' : `仅 1 份 · 余 ${p.stock}/${p.maxStock}`)
+            : store.db.consumeStock
+              ? (p.stock < 0 ? '不限量' : p.stock === 0 ? '已全部抽完' : `余 ${p.stock}/${p.maxStock} 份`)
+              : '不限量';
 
         const rankHtml = tier.rankTag
           ? `<span class="rank-pill ${tier.rankClass}">${tier.isEmperor ? '👑 ' + tier.rankTag : '🪵 ' + tier.rankTag}</span>`
@@ -451,7 +471,7 @@
         el.walletBody.innerHTML = `
           <div class="wallet-empty">
             卡包暂为空空如也 ✨<br />
-            回到圣夜舞台开启你的专属礼遇，抽中的圣诞红包与神秘大奖都会自动存入这里。
+            回到圣诞舞台开启你的专属礼遇，抽中的圣诞红包与神秘大奖都会自动存入这里。
           </div>
         `;
       } else {
@@ -502,7 +522,7 @@
           showToast('正在保存你的专属圣诞卡包海报…');
         });
         el.walletBody.querySelector('#btnWalletCopyCode')?.addEventListener('click', () => {
-          const msg = `✦ 圣夜奇遇卡包领奖凭证 ✦\n姓名：${draw.displayName}\n礼遇：${draw.prizeName}${draw.amount > 0 ? ' (¥' + Number(draw.amount).toFixed(2) + ')' : ''}\n编号：${draw.serial}\n时间：${draw.timeStr}\n备注：向我本人联系领取`;
+          const msg = `✦ 圣诞奇遇卡包领奖凭证 ✦\n姓名：${draw.displayName}\n礼遇：${draw.prizeName}${draw.amount > 0 ? ' (¥' + Number(draw.amount).toFixed(2) + ')' : ''}\n编号：${draw.serial}\n时间：${draw.timeStr}\n备注：向我本人联系领取`;
           copyText(msg, '领奖凭证已复制，可直接发送给我领取');
         });
       }
@@ -521,7 +541,7 @@
       const result = await store.executeDrawForCurrentUser();
       if (!result.ok) {
         showToast(result.error || '今夜礼遇已开启');
-        if (result.existingDraw) openWalletModal();
+        if (result.reason !== 'OUT_OF_STOCK' && result.existingDraw) openWalletModal();
         syncView();
         return;
       }
@@ -596,7 +616,7 @@
       }
       el.guestLoginError.hidden = true;
       Noel.audio.playSleighBells(0.55);
-      showToast(`欢迎来到圣夜奇遇，${res.user.displayName}`);
+      showToast(`欢迎来到圣诞奇遇，${res.user.displayName}`);
       syncView();
     });
 

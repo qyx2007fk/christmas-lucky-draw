@@ -2,9 +2,10 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Noël · 圣夜奇遇 | 2026 圣诞专属礼遇</title>
-  <meta name="description" content="Noël 圣夜奇遇 — 2026 圣诞节限定抽奖礼遇、个人红包卡包与实时欧气排行榜。" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070a12" />
+  <title>Noël · 圣诞奇遇 | 2026 圣诞专属礼遇</title>
+  <meta name="description" content="Noël 圣诞奇遇 — 2026 圣诞节限定抽奖礼遇、个人红包卡包与实时欧气排行榜。" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23090d16'/%3E%3Cpath d='M32 10 L35.5 27.5 L53 31 L35.5 34.5 L32 52 L28.5 34.5 L11 31 L28.5 27.5 Z' fill='%23e8c98e'/%3E%3C/svg%3E" />
   <!-- Refined Luxury Editorial Web Fonts (non-blocking display=swap) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -16,12 +17,12 @@
   <!-- ======================================================================
        CINEMATIC OPENING CURTAIN SEQUENCE
        ====================================================================== -->
-  <div class="intro-overlay" id="introOverlay" aria-label="圣夜开幕">
+  <div class="intro-overlay" id="introOverlay" aria-label="圣诞夜开幕">
     <div class="intro-curtain intro-curtain-left" aria-hidden="true"></div>
     <div class="intro-curtain intro-curtain-right" aria-hidden="true"></div>
     <div class="intro-center-stage">
       <div class="intro-en">NOËL · PARIS · 2026</div>
-      <div class="intro-cn">圣 夜 奇 遇</div>
+      <div class="intro-cn">圣 诞 奇 遇</div>
       <div class="intro-rule" aria-hidden="true"></div>
       <div class="intro-sub">A WINTER TALE OF FORTUNE &amp; WONDER</div>
     </div>
@@ -60,12 +61,12 @@
     <div class="login-sanctuary">
       <!-- True-Alpha Cutout Floating Crystal Snow Globe (Zero heavy ring or box!) -->
       <div class="login-globe-stage">
-        <canvas id="loginGlobeCanvas" width="440" height="440" class="cutout-globe-canvas" aria-label="圣夜水晶雪球"></canvas>
+        <canvas id="loginGlobeCanvas" width="440" height="440" class="cutout-globe-canvas" aria-label="圣诞水晶雪球"></canvas>
       </div>
 
       <div class="login-typography">
         <div class="eyebrow-serif">Noël · Christmas Eve 2026</div>
-        <h1 class="hero-display-title">圣 夜 奇 遇</h1>
+        <h1 class="hero-display-title">圣 诞 奇 遇</h1>
         <p class="hero-poetic-lead">写下你的名字，赴约今夜的圣诞礼遇</p>
 
         <div class="countdown-whisper">
@@ -78,7 +79,7 @@
           <div class="glass-pill-input-wrap">
             <input type="text" id="inputGuestName" maxlength="18" placeholder="请输入你的名字" autocomplete="name" required />
             <button type="submit" class="btn-champagne-pill" id="btnGuestSubmit">
-              <span>步入圣夜</span>
+              <span>进入圣诞夜</span>
               <span class="arrow-glyph">→</span>
             </button>
           </div>
@@ -97,7 +98,7 @@
       <div class="boutique-brand">
         <span class="brand-script">Noël</span>
         <span class="brand-divider"></span>
-        <span class="brand-cn">圣夜奇遇</span>
+        <span class="brand-cn">圣诞奇遇</span>
       </div>
 
       <nav class="boutique-nav-right" aria-label="导航">
@@ -139,6 +140,7 @@
         <div class="hero-stage-copy">
           <div class="eyebrow-serif" id="hallCountdownLine">Christmas Eve · 平安夜限定礼遇</div>
           <h1 class="stage-editorial-title">轻触星雪，启封今夜的圣诞惊喜</h1>
+          <div class="stock-status-pill" id="stockRemainingBadge">今夜礼遇余量 50 / 50 份</div>
         </div>
 
         <!-- Seamless Alpha-Cutout Floating Crystal Snow Globe Hero (Click to Draw!) -->
@@ -147,7 +149,7 @@
           <canvas id="hallGlobeCanvas" width="480" height="480" class="cutout-globe-canvas"></canvas>
         </button>
 
-        <!-- Primary Action CTA OR Already-Participated Keepsake Pill -->
+        <!-- Primary Action CTA OR Already-Participated Keepsake Pill OR Sold-Out Notice -->
         <div class="hero-action-slot">
           <div class="ready-cta-wrap" id="ctaReadyBox">
             <button type="button" class="btn-satin-primary" id="btnDrawPrimary">
@@ -167,6 +169,12 @@
               </div>
             </div>
             <button type="button" class="btn-champagne-pill btn-sm" id="btnOpenWalletFromBar">查看我的卡包</button>
+          </div>
+
+          <div class="sold-out-card" id="ctaSoldOutBox" hidden>
+            <span class="sold-out-badge">ALL PRIZES CLAIMED</span>
+            <strong class="sold-out-title">今夜 50 份圣诞礼遇已全部抽完</strong>
+            <p class="sold-out-sub">感谢你来到圣诞奇遇夜 · 可在下方实时欧气榜围观各位欧皇与非酋</p>
           </div>
         </div>
       </section>
@@ -199,9 +207,9 @@
     </main>
 
     <footer class="boutique-footer">
-      <span>Noël · 2026 圣夜奇遇</span>
-      <span>·</span>
-      <span>轻触右上角北极星召唤驯鹿雪橇 · 按 <kbd>M</kbd> 聆听圣诞八音盒</span>
+      <span>Noël · 2026 圣诞奇遇</span>
+      <span class="footer-sep">·</span>
+      <span class="footer-hint">轻触右上角北极星召唤驯鹿雪橇 · 按 <kbd>M</kbd> 聆听圣诞八音盒</span>
     </footer>
   </div>
 
@@ -218,7 +226,7 @@
         </div>
         <div>
           <div class="nav-en">NOËL SENTINEL · OWNER EXCLUSIVE</div>
-          <div class="nav-cn">圣夜实时数据与 IP 监控台</div>
+          <div class="nav-cn">圣诞活动实时数据与 IP 监控台</div>
         </div>
       </div>
 
@@ -339,8 +347,8 @@
 
             <label class="toggle-row">
               <span>
-                <strong>抽中后自动扣减限量奖品库存</strong>
-                <small>确保唯一 MYSTERY GIFT 与限量 SSR 红包不超发</small>
+                <strong>抽中后自动扣减限量奖品库存（抽完即止）</strong>
+                <small>共 50 份限定礼遇（神秘大奖 1 · SSR 1 · SR 3 · R 5 · 滚木 40），全部抽完后锁定不可再抽</small>
               </span>
               <input type="checkbox" id="adminToggleConsumeStock" checked />
               <span class="toggle-switch"></span>

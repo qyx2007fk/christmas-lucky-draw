@@ -232,31 +232,29 @@
       });
     }
 
-    // Genshin-style Wish Cinema Audio: Act 1 Cosmic Warp + Harp Glissando
+    // Luxury Cinema Audio: Act 1 Cosmic Harp Glissando & Warm Swell
     playWishWarpStart() {
       if (!this.sfxEnabled) return;
       const ctx = this.ensureContext();
       if (!ctx) return;
       const now = ctx.currentTime;
 
-      // Deep warm cosmic sub-swell
       const sub = ctx.createOscillator();
       const subGain = ctx.createGain();
       sub.type = 'sine';
-      sub.frequency.setValueAtTime(92, now);
-      sub.frequency.exponentialRampToValueAtTime(165, now + 1.5);
+      sub.frequency.setValueAtTime(86, now);
+      sub.frequency.exponentialRampToValueAtTime(178, now + 2.1);
       subGain.gain.setValueAtTime(0.001, now);
-      subGain.gain.linearRampToValueAtTime(0.24, now + 0.9);
-      subGain.gain.exponentialRampToValueAtTime(0.001, now + 1.9);
+      subGain.gain.linearRampToValueAtTime(0.24, now + 1.2);
+      subGain.gain.exponentialRampToValueAtTime(0.001, now + 2.4);
       sub.connect(subGain);
       subGain.connect(this.sfxGain);
       sub.start(now);
-      sub.stop(now + 1.95);
+      sub.stop(now + 2.5);
 
-      // Rising starlight harp sweep
-      const arp = [60, 64, 67, 71, 72, 76, 79, 83, 84];
+      const arp = [60, 64, 67, 71, 72, 76, 79, 83, 84, 88, 91];
       arp.forEach((m, i) => {
-        this.playCelestaNote(this.midiToFreq(m), now + i * 0.11, 0.75, 0.2, this.sfxGain);
+        this.playCelestaNote(this.midiToFreq(m), now + i * 0.14, 0.9, 0.19, this.sfxGain);
       });
     }
 
