@@ -32,7 +32,11 @@
       this.fireworks = [];
       this.shockwaves = [];
 
+      this.sleighSprite = null;
       this.sleighImg = new Image();
+      this.sleighImg.onload = () => {
+        this.sleighSprite = this.buildTransparentSleighSprite(this.sleighImg);
+      };
       this.sleighImg.src = './assets/santa-sleigh.jpg';
 
       this.sleigh = {
@@ -300,6 +304,55 @@
       ctx.restore();
     }
 
+    // Convert pure-black studio backdrop of santa-sleigh.jpg into true smooth luminance alpha
+    // so zero rectangular edge EVER appears over bright conservatory windows!
+    buildTransparentSleighSprite(img) {
+      try {
+        const w = 720;
+        const h = Math.round(w * (img.naturalHeight / img.naturalWidth));
+        const off = document.createElement('canvas');
+        off.width = w;
+        off.height = h;
+        const octx = off.getContext('2d');
+        octx.drawImage(img, 0, 0, w, h);
+
+        const imgData = octx.getImageData(0, 0, w, h);
+        const d = imgData.data;
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+
+        for (let y = 0; y < h; y++) {
+          const ny = (y - cy) / (h * 0.48);
+          for (let x = 0; x < w; x++) {
+            const nx = (x - cx) / (w * 0.48);
+            const idx = (y * w + x) * 4;
+            const r = d[idx];
+            const g = d[idx + 1];
+            const b = d[idx + 2];
+            const peak = Math.max(r, g, b);
+
+            // Smooth luminance key: pure black (<=14) -> 0 alpha, mid/highlights -> crisp opaque
+            let a = 0;
+            if (peak > 14) {
+              a = Math.min(255, Math.round(Math.pow((peak - 14) / 96, 0.88) * 255));
+            }
+            // Extra gentle outer border feather so edges fade seamlessly
+            const edgeDist = Math.max(Math.abs(nx), Math.abs(ny));
+            if (edgeDist > 0.88) {
+              const fade = Math.max(0, 1 - (edgeDist - 0.88) / 0.12);
+              a = Math.round(a * fade);
+            }
+            d[idx + 3] = a;
+          }
+        }
+
+        octx.putImageData(imgData, 0, 0);
+        return off;
+      } catch (e) {
+        return img;
+      }
+    }
+
     drawSantaSleigh(ctx) {
       if (!this.sleigh.active) return;
       const s = this.sleigh;
@@ -308,10 +361,10 @@
       const y = s.y + Math.sin((this.time + 0.016) * 1.85 + s.waveOffset) * 18;
       const pitch = Math.atan2(y - prevY, s.speed) * 0.55;
 
-      const drawW = Math.min(360, Math.max(240, this.width * 0.26));
+      const drawW = Math.min(390, Math.max(250, this.width * 0.28));
       const drawH = drawW * (9 / 16);
 
-      // Rich cascading golden stardust wake trailing behind the gilded sleigh runners!
+      // Rich cascading golden stardust wake trailing behind the gilded sleigh runners
       if (Math.random() > 0.14) {
         for (let k = 0; k < 2; k++) {
           this.sparks.push({
@@ -327,14 +380,14 @@
         }
       }
 
-      // Render our bespoke Nano Banana sleigh artwork with seamless screen-blend (pure black becomes 100% invisible!)
-      if (this.sleighImg && this.sleighImg.complete && this.sleighImg.naturalWidth > 0) {
+      const sprite = this.sleighSprite || (this.sleighImg.complete && this.sleighImg.naturalWidth > 0 ? this.sleighImg : null);
+      if (sprite) {
         ctx.save();
         ctx.translate(s.x, y);
         ctx.rotate(pitch);
-        ctx.globalCompositeOperation = 'screen';
-        ctx.globalAlpha = 0.96;
-        ctx.drawImage(this.sleighImg, -drawW / 2, -drawH / 2, drawW, drawH);
+        ctx.shadowColor = 'rgba(255, 224, 140, 0.55)';
+        ctx.shadowBlur = 18;
+        ctx.drawImage(sprite, -drawW / 2, -drawH / 2, drawW, drawH);
         ctx.restore();
       }
 
