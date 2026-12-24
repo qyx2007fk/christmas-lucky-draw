@@ -27,7 +27,9 @@
       viewAdmin: document.getElementById('viewAdmin'),
 
       loginGlobeCanvas: document.getElementById('loginGlobeCanvas'),
-      hallGlobeCanvas: document.getElementById('hallGlobeCanvas'),
+      fortuneWheelCanvas: document.getElementById('fortuneWheelCanvas'),
+      wheelStageShell: document.getElementById('wheelStageShell'),
+      btnDrawPrimaryLabel: document.getElementById('btnDrawPrimaryLabel'),
       loginCountdownLabel: document.getElementById('loginCountdownLabel'),
       loginCountdownTime: document.getElementById('loginCountdownTime'),
       guestLoginForm: document.getElementById('guestLoginForm'),
@@ -121,11 +123,7 @@
       document.getElementById('celebrationCanvas'),
       el.palaceImg
     );
-    const wishCinema = new Noel.WishCinemaEngine(
-      el.wishCinemaOverlay,
-      el.wishCinemaCanvas,
-      el.btnSkipWish
-    );
+    const fortuneWheel = new Noel.ChristmasWheelEngine(el.fortuneWheelCanvas);
     const sentinelMonitor = new Noel.SentinelMonitor(el.viewAdmin, { toast: showToast });
     sentinelMonitor.bindEvents();
 
@@ -137,7 +135,7 @@
     function renderCutoutSnowGlobe() {
       const img = new Image();
       img.onload = () => {
-        [el.loginGlobeCanvas, el.hallGlobeCanvas].forEach((canvas) => {
+        [el.loginGlobeCanvas].forEach((canvas) => {
           if (!canvas) return;
           const w = canvas.width;
           const h = canvas.height;
@@ -408,7 +406,14 @@
       el.walletBadgeDot.hidden = !effectiveDraw;
       el.wishCoreBtn.disabled = isAnimating || exhausted || soldOut;
       el.wishCoreBtn.classList.toggle('is-locked', exhausted || soldOut);
+      if (el.wheelStageShell) el.wheelStageShell.classList.toggle('is-spinning', isAnimating);
       el.btnDrawPrimary.disabled = isAnimating || exhausted || soldOut;
+      if (el.btnDrawPrimaryLabel) {
+        el.btnDrawPrimaryLabel.textContent = isAnimating ? '✦ 命运转盘旋转中… ✦' : '✦ 转动圣诞幸运转盘 ✦';
+      }
+
+      fortuneWheel.syncStockState(store.db.prizes);
+      requestAnimationFrame(() => fortuneWheel.resize());
 
       if (el.stockRemainingBadge) {
         el.stockRemainingBadge.classList.toggle('is-sold-out', soldOut);
@@ -557,9 +562,9 @@
             ? 'MYSTERY GIFT'
             : '滚木一枚';
 
-        const rankTag = tier.rankTag
+        const secondaryPill = tier.rankTag
           ? `<span class="rank-pill ${tier.rankClass}">${tier.isEmperor ? '👑 ' + tier.rankTag : '🪵 ' + tier.rankTag}</span>`
-          : `<span class="tier-badge ${tier.badgeClass}">${tier.short}</span>`;
+          : (isRedPacket ? `<span class="rank-pill rank-redpacket">🧧 圣诞红包</span>` : '');
 
         el.walletBody.innerHTML = `
           <div class="wallet-voucher${isMystery ? ' is-mystery' : isLog ? ' is-log' : ''}">
@@ -568,7 +573,7 @@
               <div class="voucher-meta">
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
                   <span class="tier-badge ${tier.badgeClass}">${tier.short}</span>
-                  ${rankTag}
+                  ${secondaryPill}
                 </div>
                 <div class="voucher-amount">${amountHeading}</div>
                 <div class="voucher-title">${escapeHtml(draw.prizeName)}</div>
@@ -604,26 +609,32 @@
     function closeWalletModal() { el.walletModal.hidden = true; }
 
     // -----------------------------------------------------------------------
-    // Draw Flow & Painterly Cinema Reveal
+    // Draw Flow: Instant Result Determination + Suspenseful Slow-Down Wheel!
     // -----------------------------------------------------------------------
     async function executeCeremonyDraw() {
-      if (isAnimating) return;
+      if (isAnimating || fortuneWheel.spinning) return;
+
+      // Lock animation state BEFORE store commit so leaderboard/wallet don't spoil the suspense!
+      isAnimating = true;
+      el.wishCoreBtn.disabled = true;
+      el.btnDrawPrimary.disabled = true;
 
       const result = await store.executeDrawForCurrentUser();
       if (!result.ok) {
+        isAnimating = false;
         showToast(result.error || '今夜礼遇已开启');
         if (result.reason !== 'OUT_OF_STOCK' && result.existingDraw) openWalletModal();
         syncView();
         return;
       }
 
-      isAnimating = true;
-      el.wishCoreBtn.disabled = true;
-      el.btnDrawPrimary.disabled = true;
+      if (el.wheelStageShell) el.wheelStageShell.classList.add('is-spinning');
+      if (el.btnDrawPrimaryLabel) el.btnDrawPrimaryLabel.textContent = '✦ 命运转盘旋转中… ✦';
 
       const { record } = result;
-      wishCinema.play(record, () => {
+      fortuneWheel.spinToRecord(record, () => {
         isAnimating = false;
+        if (el.wheelStageShell) el.wheelStageShell.classList.remove('is-spinning');
         syncView();
         openRevealModal(record, true);
       });

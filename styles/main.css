@@ -633,33 +633,38 @@ body.is-admin-view .north-star-trigger {
   box-shadow: 0 0 8px #f2788b;
 }
 
-.floating-relic-btn {
+.wheel-stage-shell {
   position: relative;
-  width: 292px;
-  height: 292px;
-  border: none;
-  background: transparent;
-  padding: 0;
+  width: 440px;
+  height: 440px;
   display: grid;
   place-items: center;
-  animation: floatGentle 5.8s ease-in-out infinite;
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
+  margin: 4px auto;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.floating-relic-btn:hover:not(:disabled) {
-  transform: scale(1.06);
-  filter: drop-shadow(0 0 38px rgba(245, 226, 194, 0.45));
+.fortune-wheel-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
-.floating-relic-btn:disabled { cursor: default; }
-.floating-relic-btn.is-locked { opacity: 0.86; }
-
-.relic-ambient-glow {
+.wheel-center-hitbox {
   position: absolute;
-  inset: 10%;
+  top: 51.5%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 28%;
+  height: 28%;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(245, 218, 152, 0.34) 0%, rgba(168, 42, 74, 0.1) 48%, transparent 72%);
-  filter: blur(22px);
-  pointer-events: none;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  transition: box-shadow 0.25s ease;
 }
+.wheel-center-hitbox:hover:not(:disabled) {
+  box-shadow: 0 0 34px rgba(255, 232, 168, 0.55);
+}
+.wheel-center-hitbox:disabled { cursor: default; }
+.wheel-stage-shell.is-spinning { filter: drop-shadow(0 0 24px rgba(246, 212, 134, 0.28)); }
 
 .hero-action-slot {
   width: min(100%, 620px);
@@ -914,6 +919,11 @@ body.is-admin-view .north-star-trigger {
   background: rgba(140, 168, 196, 0.22);
   border: 0.6px solid rgba(168, 198, 224, 0.42);
   color: #cde0f2;
+}
+.rank-redpacket {
+  background: rgba(245, 226, 194, 0.14);
+  border: 0.6px solid rgba(245, 226, 194, 0.36);
+  color: var(--champagne);
 }
 
 /* ==========================================================================
@@ -1622,9 +1632,9 @@ body.is-admin-view .north-star-trigger {
 
   .boutique-main { gap: 38px; }
   .hero-wish-stage { gap: 8px; }
-  .stage-editorial-title { font-size: 23px; letter-spacing: 0.1em; line-height: 1.38; margin-top: 6px; }
-  .stock-status-pill { margin-top: 9px; font-size: 12px; padding: 4px 13px; }
-  .floating-relic-btn { width: 210px; height: 210px; }
+  .stage-editorial-title { font-size: 22px; letter-spacing: 0.08em; line-height: 1.38; margin-top: 6px; }
+  .stock-status-pill { margin-top: 8px; font-size: 12px; padding: 4px 13px; }
+  .wheel-stage-shell { width: min(86vw, 336px); height: min(86vw, 336px); margin: 2px auto; }
 
   .hero-action-slot { margin-top: 2px; }
   .btn-satin-primary {
@@ -1744,7 +1754,7 @@ body.is-admin-view .north-star-trigger {
 @media (max-width: 380px) {
   .hero-display-title { font-size: 32px; letter-spacing: 0.18em; padding-left: 0.18em; }
   .login-globe-stage { width: 176px; height: 176px; }
-  .floating-relic-btn { width: 188px; height: 188px; }
-  .stage-editorial-title { font-size: 21px; }
+  .wheel-stage-shell { width: min(86vw, 306px); height: min(86vw, 306px); }
+  .stage-editorial-title { font-size: 20px; }
   .prize-boutique-card.is-mystery .prize-art-wrap { width: 112px; }
 }

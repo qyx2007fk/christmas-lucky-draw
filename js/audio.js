@@ -337,6 +337,42 @@
       this.musicTimer = setTimeout(() => this.scheduleNextMelodyNote(), beats * beatMs);
     }
 
+    // Crisp mechanical brass-and-wood wheel peg clapper tick (pitch & crispness follow wheel speed!)
+    playPegTick(speedRatio = 0.5) {
+      if (!this.sfxEnabled) return;
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      const baseFreq = 640 + Math.min(1, speedRatio) * 460;
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(210, now + 0.042);
+
+      const vol = 0.2 + Math.min(1, speedRatio) * 0.1;
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.048);
+
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(now);
+      osc.stop(now + 0.055);
+    }
+
+    // Soft velvety wind-up chime when wheel begins spinning
+    playWheelSpinStart() {
+      if (!this.sfxEnabled) return;
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const notes = [67, 72, 76, 79];
+      notes.forEach((m, i) => {
+        this.playCelestaNote(this.midiToFreq(m), now + i * 0.045, 0.35, 0.18, this.sfxGain, 'crystal');
+      });
+    }
+
     playSleighBells(duration = 0.65) {
       if (!this.sfxEnabled) return;
       const ctx = this.ensureContext();
