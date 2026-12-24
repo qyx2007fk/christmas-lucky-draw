@@ -1200,6 +1200,70 @@
       return { ok: true };
     }
 
+    // Manual verification delete: releases won prize stock back to pool + unblocks IP/device + deletes record
+    async verifiedDeleteUser(account, options = {}) {
+      const releasePrize = options.releasePrize !== false;
+      const reason = String(options.reason || '').trim();
+      this.db = this.loadDB();
+      const user = this.db.users[account];
+      if (!user) return { ok: false, error: '未找到该宾客记录' };
+
+      const existingDraw = user.drawId
+        ? this.db.draws.find((d) => d.id === user.drawId)
+        : this.db.draws.find((d) => d.account === account);
+      const prizeObj = existingDraw ? this.db.prizes.find((p) => p.id === existingDraw.prizeId) : null;
+      const beforeStock = prizeObj ? prizeObj.stock : null;
+      const prizeName = existingDraw ? existingDraw.prizeName : '';
+
+      if (this.hasSupabaseConfig()) {
+        // Step 1: If guest won a prize and releasePrize is enabled, call reset_user first
+        // so live Supabase atomically restores +1 prize stock & releases IP/device lock (zero SQL migration needed!)
+        if (releasePrize && (user.hasDrawn || existingDraw)) {
+          const resetRes = await this.runCloudAdminAction('reset_user', { account });
+          if (!resetRes || !resetRes.ok) {
+            return { ok: false, error: (resetRes && resetRes.error) || '释放奖品库存失败，已中止删除' };
+          }
+        }
+        // Step 2: Delete guest archive from cloud
+        const delRes = await this.runCloudAdminAction('delete_user', { account, releasePrize: false, reason });
+        if (!delRes || !delRes.ok) {
+          return { ok: false, error: (delRes && delRes.error) || '删除宾客档案失败' };
+        }
+        const updatedPrize = existingDraw ? this.db.prizes.find((p) => p.id === existingDraw.prizeId) : null;
+        return {
+          ok: true,
+          releasedPrize: Boolean(releasePrize && existingDraw),
+          prizeName,
+          beforeStock,
+          afterStock: updatedPrize ? updatedPrize.stock : beforeStock
+        };
+      }
+
+      // Local-only fallback
+      let released = false;
+      let afterStock = beforeStock;
+      if (existingDraw) {
+        if (releasePrize && prizeObj && prizeObj.stock >= 0 && prizeObj.maxStock > 0 && prizeObj.stock < prizeObj.maxStock) {
+          prizeObj.stock += 1;
+          released = true;
+          afterStock = prizeObj.stock;
+        }
+        this.db.draws = this.db.draws.filter((d) => d.id !== existingDraw.id && d.account !== account);
+      }
+      if (user.ipHash && this.db.claimedIps[user.ipHash]?.account === account) delete this.db.claimedIps[user.ipHash];
+      if (user.deviceId && this.db.claimedDevices[user.deviceId]?.account === account) delete this.db.claimedDevices[user.deviceId];
+      delete this.db.users[account];
+      const reasonSuffix = reason ? `（核验备注：${reason}）` : '';
+      this.pushEvent(
+        'admin',
+        released
+          ? `主理人人工核验删除「${user.displayName}」记录，已释放 1 份「${prizeName}」回奖池${reasonSuffix}`
+          : `主理人人工核验删除「${user.displayName}」档案${reasonSuffix}`
+      );
+      this.saveDB();
+      return { ok: true, releasedPrize: released, prizeName, beforeStock, afterStock };
+    }
+
     async updateSettings({ prizes, consumeStock, ipLockEnabled }) {
       if (this.hasSupabaseConfig()) {
         return await this.runCloudAdminAction('update_settings', { prizes, consumeStock, ipLockEnabled });

@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Sans+SC:wght@300;400;500;600&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles/main.css?v=13" />
+  <link rel="stylesheet" href="./styles/main.css?v=14" />
 </head>
 <body class="is-login-view">
   <!-- ======================================================================
@@ -521,18 +521,52 @@
     </div>
   </div>
 
+  <!-- ======================================================================
+       MANUAL VERIFICATION DELETE MODAL (人工核验删除并释放奖品库存)
+       ====================================================================== -->
+  <div class="modal-backdrop" id="verifyDeleteModal" role="dialog" aria-modal="true" aria-labelledby="verifyDeleteTitle" hidden>
+    <div class="verify-delete-dialog">
+      <button type="button" class="modal-close-float" id="btnCloseVerifyDelete" aria-label="关闭">✕</button>
+      <div class="eyebrow-serif">NOËL SENTINEL · MANUAL VERIFICATION</div>
+      <h2 id="verifyDeleteTitle" class="verify-delete-title">人工核验删除记录</h2>
+      <p class="verify-delete-sub">请先核对以下宾客与中奖信息，确认无效后删除并将奖品库存释放回奖池</p>
+
+      <div class="verify-info-card" id="verifyDeleteSummary"></div>
+
+      <div class="verify-reason-wrap">
+        <div class="verify-reason-chips">
+          <button type="button" class="verify-reason-chip" data-reason="测试记录">测试记录</button>
+          <button type="button" class="verify-reason-chip" data-reason="无效名字">无效名字</button>
+          <button type="button" class="verify-reason-chip" data-reason="重复小号">重复小号</button>
+          <button type="button" class="verify-reason-chip" data-reason="人工核验未通过">核验未通过</button>
+        </div>
+        <input type="text" id="verifyDeleteReason" class="lux-input-sm verify-reason-input" maxlength="40" placeholder="核验备注（选填，例如：无效测试/重复参与）" />
+      </div>
+
+      <label class="verify-check-label">
+        <input type="checkbox" id="verifyDeleteConfirmCheck" />
+        <span>我已人工核验以上记录，确认删除并释放对应奖品回奖池</span>
+      </label>
+
+      <div class="verify-delete-actions">
+        <button type="button" class="btn-outline-silk" id="btnCancelVerifyDelete">取消</button>
+        <button type="button" class="btn-danger-pill" id="btnConfirmVerifyDelete" disabled>确认核验删除并释放奖品</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Stack -->
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
   <!-- Scripts -->
-  <script src="./js/ip-guard.js?v=13" defer></script>
-  <script src="./js/store.js?v=13" defer></script>
-  <script src="./js/audio.js?v=13" defer></script>
-  <script src="./js/intro-cinema.js?v=13" defer></script>
-  <script src="./js/atmosphere.js?v=13" defer></script>
-  <script src="./js/wheel.js?v=13" defer></script>
-  <script src="./js/card-export.js?v=13" defer></script>
-  <script src="./js/admin.js?v=13" defer></script>
-  <script src="./js/app.js?v=13" defer></script>
+  <script src="./js/ip-guard.js?v=14" defer></script>
+  <script src="./js/store.js?v=14" defer></script>
+  <script src="./js/audio.js?v=14" defer></script>
+  <script src="./js/intro-cinema.js?v=14" defer></script>
+  <script src="./js/atmosphere.js?v=14" defer></script>
+  <script src="./js/wheel.js?v=14" defer></script>
+  <script src="./js/card-export.js?v=14" defer></script>
+  <script src="./js/admin.js?v=14" defer></script>
+  <script src="./js/app.js?v=14" defer></script>
 </body>
 </html>

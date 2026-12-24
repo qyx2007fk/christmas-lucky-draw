@@ -1077,11 +1077,29 @@ begin
       return jsonb_build_object('ok', false, 'error', '未找到该宾客');
     end if;
 
+    if coalesce((p_payload ->> 'releasePrize')::boolean, true) then
+      select * into v_draw from public.noel_draws where account = v_account limit 1;
+      if found then
+        update public.noel_prizes
+        set stock = stock + 1
+        where id = v_draw.prize_id and stock >= 0 and max_stock > 0 and stock < max_stock;
+      end if;
+    end if;
+
     delete from public.noel_draws where account = v_account;
     delete from public.noel_guests where account = v_account;
 
     insert into public.noel_events (event_type, message)
-    values ('admin', pg_catalog.format('主理人移除了「%s」档案', v_guest.display_name));
+    values (
+      'admin',
+      pg_catalog.format('主理人人工核验删除「%s」档案%s',
+        v_guest.display_name,
+        case when coalesce(pg_catalog.btrim(p_payload ->> 'reason'), '') <> ''
+          then '（备注：' || pg_catalog.left(pg_catalog.btrim(p_payload ->> 'reason'), 40) || '）'
+          else ''
+        end
+      )
+    );
 
   elsif p_action = 'update_settings' then
     update public.noel_config

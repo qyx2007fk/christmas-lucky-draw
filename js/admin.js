@@ -24,6 +24,7 @@
       this.clockTimer = null;
       this.pollTimer = null;
       this.prizesEditorDirty = false;
+      this.pendingVerifyDelete = null;
     }
 
     startClock() {
@@ -371,7 +372,7 @@
               ${draw ? `<button type="button" class="mini-ghost-btn" data-act="card">卡券</button>` : ''}
               ${ipLocked ? `<button type="button" class="mini-ghost-btn" data-act="unblock-ip">解封IP</button>` : ''}
               ${u.hasDrawn ? `<button type="button" class="mini-ghost-btn" data-act="reset">重赋</button>` : ''}
-              <button type="button" class="mini-danger-inline" data-act="delete">移除</button>
+              <button type="button" class="mini-danger-inline" data-act="verify-delete">核验删除</button>
             </div>
           </td>
         `;
@@ -388,12 +389,81 @@
           const res = await Noel.store.resetUserChance(u.account);
           if (this.hooks.toast) this.hooks.toast(res && res.ok ? `已为「${u.displayName}」重赋资格` : (res && res.error) || '操作失败');
         });
-        tr.querySelector('[data-act="delete"]')?.addEventListener('click', async () => {
-          const res = await Noel.store.deleteUser(u.account);
-          if (this.hooks.toast) this.hooks.toast(res && res.ok ? `已移除「${u.displayName}」档案` : (res && res.error) || '移除失败');
+        tr.querySelector('[data-act="verify-delete"]')?.addEventListener('click', () => {
+          this.openVerifyDeleteModal(u, draw);
         });
         tbody.appendChild(tr);
       });
+    }
+
+    openVerifyDeleteModal(user, draw) {
+      const modal = document.getElementById('verifyDeleteModal');
+      const summaryEl = document.getElementById('verifyDeleteSummary');
+      const checkEl = document.getElementById('verifyDeleteConfirmCheck');
+      const reasonEl = document.getElementById('verifyDeleteReason');
+      const confirmBtn = document.getElementById('btnConfirmVerifyDelete');
+      if (!modal || !summaryEl || !checkEl || !confirmBtn) return;
+
+      this.pendingVerifyDelete = { account: user.account, displayName: user.displayName, hasDraw: Boolean(draw) };
+
+      const tier = draw ? (Noel.TIERS[draw.tier] || Noel.TIERS.N) : null;
+      const prizeObj = draw ? Noel.store.db.prizes.find((p) => p.id === draw.prizeId) : null;
+      const canRelease = Boolean(draw && prizeObj && prizeObj.stock >= 0 && prizeObj.maxStock > 0 && prizeObj.stock < prizeObj.maxStock);
+      const stockPreview = canRelease
+        ? `当前库存 ${prizeObj.stock}/${prizeObj.maxStock} → 释放后 ${prizeObj.stock + 1}/${prizeObj.maxStock}`
+        : draw
+          ? '将删除中奖记录并解除 IP / 设备绑定'
+          : '该宾客尚未抽奖，不影响奖池库存';
+
+      summaryEl.innerHTML = `
+        <div class="verify-meta-grid">
+          <div class="verify-meta-item">
+            <span>宾客姓名</span>
+            <strong>${escapeHtml(user.displayName)}</strong>
+          </div>
+          <div class="verify-meta-item">
+            <span>中奖编号</span>
+            <strong class="mono-cell">${draw ? escapeHtml(draw.serial) : '未抽奖'}</strong>
+          </div>
+          <div class="verify-meta-item">
+            <span>真实 IP / 地区</span>
+            <strong class="mono-cell">${escapeHtml(user.ip || user.ipMasked || '未知')}${user.ipLocation ? ' · ' + escapeHtml(user.ipLocation) : ''}</strong>
+          </div>
+          <div class="verify-meta-item">
+            <span>记录时间</span>
+            <strong class="mono-cell">${escapeHtml(draw ? draw.timeStr : user.firstLoginStr)}</strong>
+          </div>
+        </div>
+        ${draw
+          ? `<div class="verify-prize-box">
+              <img src="${escapeHtml(draw.prizeImage)}" alt="" class="verify-prize-img" />
+              <div class="verify-prize-info">
+                <div class="verify-prize-tags">
+                  <span class="tier-badge ${tier.badgeClass}">${tier.short}</span>
+                  ${tier.rankTag ? `<span class="rank-pill ${tier.rankClass}">${tier.rankTag}</span>` : ''}
+                </div>
+                <strong>${escapeHtml(draw.prizeName)}</strong>
+                <small>${draw.amount > 0 ? '红包金额 ¥' + Number(draw.amount).toFixed(2) : escapeHtml(draw.desc || '')}</small>
+              </div>
+            </div>`
+          : ''}
+        <div class="verify-release-banner${draw ? ' has-release' : ''}">
+          <strong>${draw ? '✦ 释放奖品预览：' : '提示：'}</strong>${draw ? `删除后将自动释放 +1 份「${escapeHtml(draw.prizeName)}」回奖池（${stockPreview}），并解除该宾客 IP/设备限制。` : stockPreview}
+        </div>
+      `;
+
+      checkEl.checked = false;
+      if (reasonEl) reasonEl.value = '';
+      modal.querySelectorAll('.verify-reason-chip').forEach((c) => c.classList.remove('active'));
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = draw ? '确认核验删除并释放奖品' : '确认核验删除记录';
+      modal.hidden = false;
+    }
+
+    closeVerifyDeleteModal() {
+      const modal = document.getElementById('verifyDeleteModal');
+      if (modal) modal.hidden = true;
+      this.pendingVerifyDelete = null;
     }
 
     renderPrizeConfig() {
@@ -505,6 +575,7 @@
         reader.readAsText(file);
       });
       this.root.querySelector('#btnAdminClearRecords')?.addEventListener('click', async () => {
+        if (!window.confirm('高危操作：确定要清空全部云端抽奖与宾客记录，并恢复全部库存吗？已有真实中奖记录将被永久清除！')) return;
         const res = await Noel.store.clearAllRecords();
         if (!res || !res.ok) {
           if (this.hooks.toast) this.hooks.toast((res && res.error) || '清空失败');
@@ -514,6 +585,47 @@
         this.draftPrizes = Noel.deepClone(Noel.store.db.prizes);
         if (this.activeTab === 'prizes') this.renderPrizeConfig();
         if (this.hooks.toast) this.hooks.toast('已清空全部监控档案与 IP 绑定，并恢复奖池库存');
+      });
+
+      // Manual verification delete modal bindings
+      const vdModal = document.getElementById('verifyDeleteModal');
+      const vdCheck = document.getElementById('verifyDeleteConfirmCheck');
+      const vdReason = document.getElementById('verifyDeleteReason');
+      const vdConfirm = document.getElementById('btnConfirmVerifyDelete');
+      document.getElementById('btnCloseVerifyDelete')?.addEventListener('click', () => this.closeVerifyDeleteModal());
+      document.getElementById('btnCancelVerifyDelete')?.addEventListener('click', () => this.closeVerifyDeleteModal());
+      vdModal?.addEventListener('click', (e) => { if (e.target === vdModal) this.closeVerifyDeleteModal(); });
+      vdModal?.querySelectorAll('.verify-reason-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          vdModal.querySelectorAll('.verify-reason-chip').forEach((c) => c.classList.toggle('active', c === chip));
+          if (vdReason) vdReason.value = chip.dataset.reason || chip.textContent.trim();
+        });
+      });
+      vdCheck?.addEventListener('change', () => {
+        if (vdConfirm) vdConfirm.disabled = !vdCheck.checked;
+      });
+      vdConfirm?.addEventListener('click', async () => {
+        if (!this.pendingVerifyDelete || !vdCheck || !vdCheck.checked) return;
+        const target = this.pendingVerifyDelete;
+        const reason = vdReason ? vdReason.value.trim() : '';
+        vdConfirm.disabled = true;
+        vdConfirm.textContent = '核验执行中…';
+        const res = await Noel.store.verifiedDeleteUser(target.account, { releasePrize: true, reason });
+        if (!res || !res.ok) {
+          vdConfirm.disabled = false;
+          vdConfirm.textContent = target.hasDraw ? '确认核验删除并释放奖品' : '确认核验删除记录';
+          if (this.hooks.toast) this.hooks.toast((res && res.error) || '核验删除失败');
+          return;
+        }
+        this.closeVerifyDeleteModal();
+        if (this.hooks.toast) {
+          if (res.releasedPrize) {
+            const stockNote = res.beforeStock !== null && res.afterStock !== null ? `（库存 ${res.beforeStock} → ${res.afterStock}）` : '';
+            this.hooks.toast(`已核验删除「${target.displayName}」，并释放 1 份「${res.prizeName}」回奖池${stockNote}`);
+          } else {
+            this.hooks.toast(`已核验删除「${target.displayName}」的档案记录`);
+          }
+        }
       });
       this.root.querySelector('#btnAdminRestoreStock')?.addEventListener('click', async () => {
         const res = await Noel.store.restoreAllStock();

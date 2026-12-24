@@ -880,6 +880,7 @@
         closeWalletModal();
         closeSentinelGate();
         closeMusicPopover();
+        sentinelMonitor.closeVerifyDeleteModal();
         return;
       }
       const tag = (e.target && e.target.tagName) || '';

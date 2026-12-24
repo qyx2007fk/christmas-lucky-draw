@@ -1509,6 +1509,111 @@ body.is-admin-view .north-star-trigger {
   outline: none;
 }
 
+/* Manual Verification Delete Modal */
+.verify-delete-dialog {
+  position: relative;
+  width: min(100%, 490px);
+  padding: 28px 26px 24px;
+  border-radius: 24px;
+  background: rgba(8, 12, 20, 0.97);
+  border: 0.8px solid rgba(242, 120, 139, 0.42);
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.82);
+}
+.verify-delete-title { margin: 8px 0 6px; font-family: var(--font-serif); font-size: 22px; color: #ffd4dc; }
+.verify-delete-sub { margin: 0 0 16px; font-size: 12.5px; color: var(--pearl-muted); line-height: 1.5; }
+.verify-info-card {
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 0.6px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.verify-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+.verify-meta-item { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.verify-meta-item span { font-size: 11px; color: var(--pearl-muted); }
+.verify-meta-item strong { font-size: 13px; color: var(--pearl); word-break: break-all; }
+.verify-prize-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(229, 193, 133, 0.06);
+  border: 0.6px solid rgba(229, 193, 133, 0.24);
+}
+.verify-prize-img { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
+.verify-prize-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.verify-prize-tags { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.verify-prize-info strong { font-size: 14px; color: var(--champagne); }
+.verify-prize-info small { font-size: 11.5px; color: var(--pearl-muted); }
+.verify-release-banner {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--pearl-muted);
+}
+.verify-release-banner.has-release {
+  background: rgba(110, 219, 184, 0.1);
+  border: 0.6px solid rgba(110, 219, 184, 0.35);
+  color: #bdf7e2;
+}
+.verify-reason-wrap { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+.verify-reason-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.verify-reason-chip {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 0.6px solid var(--hairline);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--pearl-muted);
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.verify-reason-chip:hover, .verify-reason-chip.active {
+  border-color: rgba(229, 193, 133, 0.65);
+  background: rgba(229, 193, 133, 0.14);
+  color: var(--champagne);
+}
+.verify-reason-input { width: 100%; }
+.verify-check-label {
+  margin-top: 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 12.5px;
+  color: var(--pearl);
+  cursor: pointer;
+  line-height: 1.45;
+}
+.verify-check-label input { margin-top: 2px; accent-color: #e45d74; width: 15px; height: 15px; flex-shrink: 0; }
+.verify-delete-actions {
+  margin-top: 18px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.btn-danger-pill {
+  padding: 10px 20px;
+  border-radius: 999px;
+  border: 0.8px solid rgba(242, 120, 139, 0.65);
+  background: linear-gradient(135deg, #a61c34, #d63b56);
+  color: #fff5f7;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.15s;
+}
+.btn-danger-pill:hover:not(:disabled) { opacity: 0.92; transform: translateY(-1px); }
+.btn-danger-pill:disabled { opacity: 0.38; cursor: not-allowed; }
+
 .toast-stack { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 180; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .toast-item { padding: 10px 22px; border-radius: 999px; background: rgba(9, 13, 22, 0.94); border: 0.6px solid var(--hairline-strong); color: var(--champagne); font-size: 13px; box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6); }
 
@@ -1692,11 +1797,15 @@ body.is-admin-view .north-star-trigger {
   .modal-backdrop { padding: 12px; }
   .modal-close-float { top: 10px; right: 10px; width: 32px; height: 32px; background: rgba(9, 13, 22, 0.85); }
 
-  .reveal-dialog, .wallet-dialog, .sentinel-vault-dialog {
+  .reveal-dialog, .wallet-dialog, .sentinel-vault-dialog, .verify-delete-dialog {
     max-height: 90dvh;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
   }
+  .verify-delete-dialog { padding: 22px 16px 18px; border-radius: 22px; }
+  .verify-meta-grid { grid-template-columns: 1fr; }
+  .verify-delete-actions { flex-direction: column-reverse; }
+  .verify-delete-actions button { width: 100%; justify-content: center; }
   .editorial-reveal-card { padding: 20px 18px 18px; border-radius: 22px; }
   .reveal-top-row { padding-right: 32px; }
   .reveal-art-frame { width: 162px; height: 162px; margin: 14px auto 12px; border-radius: 18px; }
