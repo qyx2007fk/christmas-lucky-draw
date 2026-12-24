@@ -3,22 +3,60 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MAISON NOËL · 圣夜鎏金奇迹殿堂 | 圣诞专属抽奖盛典</title>
-  <meta name="description" content="MAISON NOËL 圣夜鎏金奇迹殿堂 — 高定圣诞主题抽奖网页，含仪式感请柬登录、每人一次专属机会、鎏金星盘轮盘、丝绒礼匣拆礼与全功能后台数据统计中心。" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2307171a'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%23f2cd7e' stroke-width='1.5'/%3E%3Cpath d='M32 10 L36 27 L53 31 L36 35 L32 52 L28 35 L11 31 L28 27 Z' fill='%23f2cd7e'/%3E%3C/svg%3E" />
+  <title>MAISON NOËL · 圣夜鎏金奇迹殿堂</title>
+  <meta name="description" content="MAISON NOËL 圣夜鎏金奇迹殿堂 — 电影级开场幕布动画、巴黎冬日皇宫高定圣诞抽奖盛典、一人一码尊享一次启封。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23050e12'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%23f2cd7e' stroke-width='1.5'/%3E%3Cpath d='M32 10 L36 27 L53 31 L36 35 L32 52 L28 35 L11 31 L28 27 Z' fill='%23f2cd7e'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles/main.css" />
 </head>
 <body>
-  <!-- Full-bleed Nano Banana Parisian Grand Conservatory Backdrop -->
+  <!-- ======================================================================
+       CINEMATIC OPENING CURTAIN & STARBURST INTRO SEQUENCE
+       ====================================================================== -->
+  <div class="intro-overlay" id="introOverlay" aria-label="圣夜开幕动画">
+    <div class="intro-curtain intro-curtain-left" aria-hidden="true"></div>
+    <div class="intro-curtain intro-curtain-right" aria-hidden="true"></div>
+    <div class="intro-flash-ring" aria-hidden="true"></div>
+
+    <div class="intro-center-stage">
+      <div class="intro-astrolabe" aria-hidden="true">
+        <svg viewBox="0 0 220 220" width="160" height="160" fill="none">
+          <circle cx="110" cy="110" r="98" stroke="url(#iGold)" stroke-width="1" stroke-dasharray="4 6" class="intro-orbit-cw"/>
+          <circle cx="110" cy="110" r="76" stroke="url(#iGold)" stroke-width="1.2" opacity="0.65" class="intro-orbit-ccw"/>
+          <path d="M110 18 L120 96 L198 110 L120 124 L110 202 L100 124 L22 110 L100 96 Z" fill="url(#iStar)" class="intro-star-pulse"/>
+          <defs>
+            <linearGradient id="iGold" x1="0" y1="0" x2="220" y2="220">
+              <stop offset="0%" stop-color="#fff4ce"/>
+              <stop offset="50%" stop-color="#e1af52"/>
+              <stop offset="100%" stop-color="#8b5a16"/>
+            </linearGradient>
+            <radialGradient id="iStar" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#fffef6"/>
+              <stop offset="48%" stop-color="#f5ce79"/>
+              <stop offset="100%" stop-color="#b87c24" stop-opacity="0.1"/>
+            </radialGradient>
+          </defs>
+        </svg>
+      </div>
+      <div class="intro-brand-en">MAISON NOËL · PARIS</div>
+      <div class="intro-brand-cn">圣 夜 鎏 金 · 奇 迹 殿 堂</div>
+      <div class="intro-line-rule" aria-hidden="true"></div>
+      <div class="intro-tagline">2026 CHRISTMAS EVE GRAND GALA</div>
+    </div>
+
+    <button type="button" class="intro-skip-btn" id="btnSkipIntro">跳过序幕 ↗</button>
+  </div>
+
+  <!-- Full-bleed Nano Banana Parisian Grand Conservatory with 3D Camera Parallax -->
   <div class="palace-backdrop" aria-hidden="true">
-    <img src="./assets/bg-palace.jpg" alt="" class="palace-img" />
+    <img src="./assets/bg-palace.jpg" alt="" class="palace-img" id="palaceImg" />
+    <div class="palace-godrays"></div>
     <div class="palace-vignette"></div>
   </div>
 
-  <!-- Live Snow Crystals, Starlight Trail & Santa Sleigh Canvas -->
+  <!-- Live 3D Snow, Rising Gold Embers, Vortex & Santa Sleigh Canvas -->
   <canvas id="atmosphereCanvas" class="canvas-layer canvas-atmosphere" aria-hidden="true"></canvas>
 
-  <!-- Subtle Interactive North Star Easter Egg -->
+  <!-- Interactive North Star (Click 1x for Sleigh · Owner Secret: Click 5x for Sentinel) -->
   <button class="north-star-trigger" id="northStarTrigger" type="button" title="轻触北极星召唤圣夜驯鹿雪橇" aria-label="轻触北极星召唤圣夜驯鹿雪橇">
     <svg viewBox="0 0 64 64" width="38" height="38" fill="none">
       <path d="M32 4 L35.5 26.5 L58 30 L35.5 33.5 L32 56 L28.5 33.5 L6 30 L28.5 26.5 Z" fill="url(#nsGrad)"/>
@@ -34,101 +72,67 @@
   </button>
 
   <!-- ======================================================================
-       VIEW 1: LUXURY CHRISTMAS INVITATION LOGIN GATE
+       VIEW 1: FRAMELESS FLOATING EDITORIAL LOGIN EXPERIENCE (GUEST ONLY)
        ====================================================================== -->
-  <section class="view-screen view-login" id="viewLogin" aria-label="圣诞盛典登录页">
-    <div class="login-frame">
-      <div class="filigree-corner fc-tl" aria-hidden="true"></div>
-      <div class="filigree-corner fc-tr" aria-hidden="true"></div>
-      <div class="filigree-corner fc-bl" aria-hidden="true"></div>
-      <div class="filigree-corner fc-br" aria-hidden="true"></div>
-
-      <!-- Left Editorial Visual Panel -->
-      <div class="login-visual-col">
-        <div class="login-brand-eyebrow">MAISON NOËL · PARIS · 2026</div>
-        <div class="snowglobe-arch">
-          <img src="./assets/login-emblem.jpg" alt="圣夜水晶雪球徽章" />
-        </div>
-        <h1 class="login-hero-title">圣夜鎏金 · 奇迹殿堂</h1>
-        <p class="login-hero-sub">
-          极光倾洒于冬夜穹顶之下，八款典藏圣诞臻礼静候启封。<br />
-          每位受邀贵宾凭专属通行码，尊享 <strong>1 次</strong> 圣诞奇迹开启礼遇。
-        </p>
-        <div class="login-countdown-pill">
-          <span class="gold-dot"></span>
-          <span id="loginCountdownLabel">平安夜 · 距圣诞钟声</span>
-          <strong id="loginCountdownTime">--:--:--</strong>
+  <section class="view-screen view-login" id="viewLogin" aria-label="圣诞盛典贵宾入场">
+    <div class="editorial-login-stage">
+      <!-- Floating Celestial Snow-Globe Medallion with Spinning Astrolabe -->
+      <div class="hero-medallion-wrap">
+        <svg class="astrolabe-ring astrolabe-outer" viewBox="0 0 360 360" aria-hidden="true">
+          <circle cx="180" cy="180" r="170" fill="none" stroke="rgba(244,214,140,0.42)" stroke-width="1" stroke-dasharray="2 8"/>
+          <circle cx="180" cy="180" r="154" fill="none" stroke="rgba(244,214,140,0.22)" stroke-width="1"/>
+          <circle cx="180" cy="10" r="3.5" fill="#fff2c2"/>
+          <circle cx="180" cy="350" r="3.5" fill="#f2788b"/>
+          <circle cx="10" cy="180" r="2.5" fill="#f7d179"/>
+          <circle cx="350" cy="180" r="2.5" fill="#f7d179"/>
+        </svg>
+        <svg class="astrolabe-ring astrolabe-inner" viewBox="0 0 320 320" aria-hidden="true">
+          <circle cx="160" cy="160" r="144" fill="none" stroke="rgba(244,214,140,0.34)" stroke-width="1" stroke-dasharray="14 10"/>
+        </svg>
+        <div class="floating-globe-orb">
+          <img src="./assets/login-emblem.jpg" alt="圣夜水晶雪球" />
         </div>
       </div>
 
-      <!-- Right Invitation Form Panel -->
-      <div class="login-form-col">
-        <div class="login-role-tabs" role="tablist" aria-label="登录身份选择">
-          <button type="button" class="role-tab active" id="roleTabGuest" data-role="guest" role="tab" aria-selected="true">
-            贵宾请柬入场
-          </button>
-          <button type="button" class="role-tab" id="roleTabAdmin" data-role="admin" role="tab" aria-selected="false">
-            主理人后台统计
-          </button>
+      <!-- Airy Editorial Typography & Frameless Luxury Form -->
+      <div class="editorial-login-content">
+        <div class="editorial-eyebrow">MAISON NOËL · PARIS · 2026</div>
+        <h1 class="editorial-title">圣夜鎏金 · 奇迹殿堂</h1>
+        <p class="editorial-lead">
+          今夜极光垂落于巴黎冬日穹顶之下，八款典藏圣诞臻礼已就位。<br />
+          每位受邀贵宾凭专属通行码登记入场，尊享唯一一次启封机会。
+        </p>
+
+        <div class="countdown-whisper">
+          <span class="whisper-dot"></span>
+          <span id="loginCountdownLabel">平安夜 · 距圣诞钟声</span>
+          <strong id="loginCountdownTime">--:--:--</strong>
         </div>
 
-        <!-- Guest Login Form -->
-        <form class="invitation-form" id="guestLoginForm" novalidate>
-          <div class="form-head">
-            <h2 class="form-title">签收您的圣诞邀约</h2>
-            <p class="form-note">凭唯一通行账号登记入场，每人严格限抽一次；已抽贵宾登录后可随时重温及下载典藏贺卡。</p>
+        <form class="atelier-underline-form" id="guestLoginForm" novalidate>
+          <div class="underline-row">
+            <div class="underline-field">
+              <input type="text" id="inputGuestName" maxlength="20" placeholder=" " autocomplete="name" required />
+              <label for="inputGuestName">贵宾尊称 / 姓名</label>
+              <span class="underline-bar"></span>
+            </div>
+            <div class="underline-field">
+              <input type="text" id="inputGuestAccount" maxlength="36" placeholder=" " autocomplete="username" required />
+              <label for="inputGuestAccount">专属通行码（手机号 / 工号）</label>
+              <span class="underline-bar"></span>
+            </div>
           </div>
-
-          <label class="lux-field">
-            <span class="lux-field-label">贵宾尊称 / 姓名</span>
-            <input type="text" id="inputGuestName" class="lux-input" maxlength="20" placeholder="例如：林星河" autocomplete="name" required />
-          </label>
-
-          <label class="lux-field">
-            <span class="lux-field-label">专属通行码（手机号 / 工号 / 邮箱）</span>
-            <input type="text" id="inputGuestAccount" class="lux-input" maxlength="36" placeholder="作为每人一次资格的唯一核验凭证" autocomplete="username" required />
-          </label>
 
           <div class="form-error" id="guestLoginError" role="alert" hidden></div>
 
-          <button type="submit" class="btn-imperial" id="btnGuestSubmit">
-            <span class="btn-imperial-sheen" aria-hidden="true"></span>
-            <span>接受邀约 · 步入殿堂</span>
+          <button type="submit" class="btn-liquid-gold" id="btnGuestSubmit">
+            <span class="liquid-glint" aria-hidden="true"></span>
+            <span>签收请柬 · 步入殿堂</span>
           </button>
 
-          <div class="login-rule-strip">
-            <div class="rule-badge">
-              <span class="rule-diamond">✦</span>
-              <span>一人一码 · 严格限抽 1 次</span>
-            </div>
-            <div class="rule-badge">
-              <span class="rule-diamond">✦</span>
-              <span>中奖即颁 1080P 鎏金凭证</span>
-            </div>
-          </div>
-        </form>
-
-        <!-- Admin Login Form -->
-        <form class="invitation-form" id="adminLoginForm" novalidate hidden>
-          <div class="form-head">
-            <h2 class="form-title">圣夜数据星盘 · 后台鉴权</h2>
-            <p class="form-note">进入活动主理人控制台，查看实时参与转化率、稀有度分布图表、宾客明细与奖池配置。</p>
-          </div>
-
-          <label class="lux-field">
-            <span class="lux-field-label">主理人通行密钥</span>
-            <input type="password" id="inputAdminPassword" class="lux-input" placeholder="请输入管理密钥（默认：noel2026）" autocomplete="current-password" required />
-          </label>
-
-          <div class="form-error" id="adminLoginError" role="alert" hidden></div>
-
-          <button type="submit" class="btn-imperial btn-imperial-gold">
-            <span class="btn-imperial-sheen" aria-hidden="true"></span>
-            <span>进入后台统计中心</span>
-          </button>
-
-          <div class="admin-hint-box">
-            默认主理人密钥：<code>noel2026</code>（进入后台后可随时修改）
+          <div class="editorial-promise">
+            <span>✦ 一人一码 · 严格限抽 1 次</span>
+            <span>✦ 启封即颁 1080P 鎏金典藏凭证</span>
           </div>
         </form>
       </div>
@@ -136,256 +140,248 @@
   </section>
 
   <!-- ======================================================================
-       VIEW 2: GRAND CHRISTMAS DRAW HALL (1 CHANCE PER GUEST)
+       VIEW 2: FRAMELESS FLOATING CELESTIAL DRAW HALL (GUEST EXPERIENCE)
        ====================================================================== -->
   <div class="view-screen view-hall" id="viewHall" hidden>
-    <!-- Floating Luxury Header -->
-    <header class="lux-topbar">
-      <div class="topbar-brand">
-        <div class="topbar-crest" aria-hidden="true">
-          <svg viewBox="0 0 40 40" width="32" height="32" fill="none">
-            <circle cx="20" cy="20" r="18" stroke="#f0ca78" stroke-width="1.2"/>
-            <path d="M20 5 L22.8 16.5 L34 19.3 L22.8 22.1 L20 33.6 L17.2 22.1 L6 19.3 L17.2 16.5 Z" fill="#f0ca78"/>
-          </svg>
-        </div>
+    <!-- Minimalist Floating Top Navigation (No heavy bar, zero visible admin entry) -->
+    <header class="floating-nav">
+      <div class="nav-brand">
+        <span class="nav-star" aria-hidden="true">✦</span>
         <div>
-          <div class="topbar-en">MAISON NOËL · 2026</div>
-          <div class="topbar-cn">圣夜鎏金奇迹殿堂</div>
+          <div class="nav-en">MAISON NOËL · 2026</div>
+          <div class="nav-cn">圣夜鎏金奇迹殿堂</div>
         </div>
       </div>
 
-      <!-- Guest Status & Remaining Chance Ticket -->
-      <button type="button" class="guest-ticket-pill" id="guestTicketPill" title="点击查看当前通行凭证">
-        <span class="ticket-dot" id="ticketDot"></span>
-        <span class="ticket-name" id="ticketGuestName">贵宾</span>
-        <span class="ticket-sep">·</span>
-        <strong class="ticket-status" id="ticketChanceStatus">尊享 1 次机会</strong>
+      <button type="button" class="guest-crest-pill" id="guestTicketPill" title="查看我的圣夜凭证">
+        <span class="crest-dot" id="ticketDot"></span>
+        <span id="ticketGuestName">贵宾</span>
+        <span class="crest-sep">/</span>
+        <strong id="ticketChanceStatus">剩余 1 次启封机会</strong>
       </button>
 
-      <!-- Minimalist Bespoke SVG Controls -->
-      <nav class="topbar-actions" aria-label="殿堂控制栏">
-        <button type="button" class="lux-icon-btn" id="btnMusic" title="开关圣诞八音盒 (M)">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8">
+      <div class="nav-controls">
+        <button type="button" class="orb-btn" id="btnMusic" title="圣诞八音盒 (M)">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7">
             <path d="M9 18V5l12-2v13"/>
             <circle cx="6" cy="18" r="3"/>
             <circle cx="18" cy="16" r="3"/>
           </svg>
           <span id="musicLabel">八音盒</span>
         </button>
-        <button type="button" class="lux-icon-btn" id="btnSfx" title="开关交互音效">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8">
+        <button type="button" class="orb-btn" id="btnSfx" title="交互音效">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7">
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
             <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
           </svg>
           <span>音效</span>
         </button>
-        <button type="button" class="lux-icon-btn lux-icon-btn-gold" id="btnOpenAdminFromHall" title="进入后台数据统计">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8">
-            <path d="M18 20V10M12 20V4M6 20v-6"/>
-          </svg>
-          <span>后台统计</span>
-        </button>
-        <button type="button" class="lux-icon-btn" id="btnSwitchAccount" title="切换宾客或退出登录">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8">
+        <button type="button" class="orb-btn" id="btnSwitchAccount" title="切换宾客账号">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
             <polyline points="16 17 21 12 16 7"/>
             <line x1="21" y1="12" x2="9" y2="12"/>
           </svg>
-          <span>切换账号</span>
+          <span>离席切换</span>
         </button>
-      </nav>
+      </div>
     </header>
 
-    <!-- Main Theatrical Center Stage -->
-    <main class="hall-main">
-      <section class="ceremony-stage" aria-label="圣诞抽奖仪式舞台">
-        <div class="stage-heading-block">
-          <div class="stage-kicker" id="hallCountdownLine">平安夜奇迹时刻 · 每位贵宾专属一次启封礼遇</div>
-          <h1 class="stage-main-title">择一星芒 · 启封你的圣诞典藏</h1>
+    <!-- Open-Air Theatrical Sanctuary Stage -->
+    <main class="sanctuary-main">
+      <section class="sanctuary-hero" aria-label="圣夜抽奖主舞台">
+        <div class="sanctuary-header">
+          <div class="sanctuary-kicker" id="hallCountdownLine">平安夜奇迹时刻 · 尊享唯一一次启封</div>
+          <h1 class="sanctuary-title">星盘流转 · 启封你的圣诞奇迹</h1>
 
-          <!-- Refined Mode Switch Pill -->
-          <div class="ceremony-mode-tabs" role="tablist" aria-label="抽奖仪式模式">
-            <button type="button" class="ceremony-tab active" id="tabWheel" role="tab" aria-selected="true">
-              鎏金星盘轮盘
-            </button>
-            <button type="button" class="ceremony-tab" id="tabGiftbox" role="tab" aria-selected="false">
-              圣夜珍宝礼匣
+          <div class="editorial-mode-switch" role="tablist" aria-label="仪式模式">
+            <button type="button" class="mode-link active" id="tabWheel" role="tab" aria-selected="true">鎏金星盘</button>
+            <span class="mode-divider" aria-hidden="true">✦</span>
+            <button type="button" class="mode-link" id="tabGiftbox" role="tab" aria-selected="false">丝绒秘匣</button>
+          </div>
+        </div>
+
+        <!-- Mode A: Floating Celestial Wheel with Counter-Rotating Astrolabe Rings -->
+        <div class="sanctuary-panel active" id="panelWheel" role="tabpanel" aria-labelledby="tabWheel">
+          <div class="celestial-wheel-stage" id="celestialWheelStage">
+            <div class="volumetric-aura" aria-hidden="true"></div>
+            <svg class="stage-astro stage-astro-cw" viewBox="0 0 640 640" aria-hidden="true">
+              <circle cx="320" cy="320" r="306" fill="none" stroke="rgba(244,214,140,0.34)" stroke-width="1" stroke-dasharray="3 9"/>
+              <circle cx="320" cy="320" r="290" fill="none" stroke="rgba(244,214,140,0.16)" stroke-width="1"/>
+              <path d="M320 6 L325 22 L315 22 Z" fill="#f7d179"/>
+              <path d="M320 634 L325 618 L315 618 Z" fill="#f7d179"/>
+              <path d="M6 320 L22 325 L22 315 Z" fill="#f7d179"/>
+              <path d="M634 320 L618 325 L618 315 Z" fill="#f7d179"/>
+            </svg>
+            <svg class="stage-astro stage-astro-ccw" viewBox="0 0 600 600" aria-hidden="true">
+              <circle cx="300" cy="300" r="278" fill="none" stroke="rgba(244,214,140,0.22)" stroke-width="1" stroke-dasharray="18 14"/>
+            </svg>
+            <canvas id="wheelCanvas" width="940" height="940" aria-label="鎏金星盘圣诞轮盘"></canvas>
+            <button type="button" class="wheel-jewel-btn" id="wheelCenterBtn" aria-label="开启鎏金星盘">
+              <span class="jewel-ring"></span>
+              <span class="jewel-cn" id="wheelCenterLabel">启封</span>
+              <span class="jewel-en">NOËL</span>
             </button>
           </div>
         </div>
 
-        <!-- Framed Centerpiece Atelier Card -->
-        <div class="atelier-stage-frame">
-          <div class="filigree-corner fc-tl" aria-hidden="true"></div>
-          <div class="filigree-corner fc-tr" aria-hidden="true"></div>
-          <div class="filigree-corner fc-bl" aria-hidden="true"></div>
-          <div class="filigree-corner fc-br" aria-hidden="true"></div>
+        <!-- Mode B: Floating 3D Velvet Gift Boxes -->
+        <div class="sanctuary-panel" id="panelGiftbox" role="tabpanel" aria-labelledby="tabGiftbox">
+          <p class="vault-guide-text" id="vaultGuideText">
+            六尊圣夜丝绒秘匣悬浮待启：请轻触其一亲手解开丝带，或点击下方按钮由星芒为你择定。
+          </p>
+          <div class="vault-grid" id="giftboxGrid" aria-label="圣夜丝绒秘匣"></div>
+        </div>
 
-          <!-- Mode A: Haute-Joaillerie Celestial Wheel -->
-          <div class="stage-panel active" id="panelWheel" role="tabpanel" aria-labelledby="tabWheel">
-            <div class="wheel-showcase">
-              <div class="wheel-halo-glow" aria-hidden="true"></div>
-              <canvas id="wheelCanvas" width="940" height="940" aria-label="鎏金星盘圣诞轮盘"></canvas>
-              <button type="button" class="wheel-jewel-btn" id="wheelCenterBtn" aria-label="转动鎏金轮盘">
-                <span class="jewel-ring"></span>
-                <span class="jewel-cn" id="wheelCenterLabel">启封</span>
-                <span class="jewel-en">NOËL</span>
-              </button>
-            </div>
+        <!-- Single-Chance Action CTA OR Claimed Trophy Ribbon -->
+        <div class="sanctuary-cta-area">
+          <div class="cta-ready-box" id="ctaReadyBox">
+            <button type="button" class="btn-liquid-gold btn-liquid-lg" id="btnDrawPrimary">
+              <span class="liquid-glint" aria-hidden="true"></span>
+              <span>✦ 开启我的圣诞奇迹 ✦</span>
+            </button>
+            <p class="cta-caption">当前通行码尊享唯一一次启封资格</p>
           </div>
 
-          <!-- Mode B: 6 Enchanted Velvet & Emerald Luxury Gift Boxes -->
-          <div class="stage-panel" id="panelGiftbox" role="tabpanel" aria-labelledby="tabGiftbox">
-            <p class="vault-guide-text" id="vaultGuideText">
-              六尊圣夜丝绒礼匣静候开启：请凭直觉轻触其一亲手解开丝带，或点击下方主按钮由星光为你择定。
-            </p>
-            <div class="vault-grid" id="giftboxGrid" aria-label="圣夜珍宝礼匣陈列"></div>
-          </div>
-
-          <!-- Bottom Single-Chance CTA / Already-Drawn Trophy Banner -->
-          <div class="stage-action-footer">
-            <!-- State 1: Guest still has their 1 precious chance -->
-            <div class="cta-ready-box" id="ctaReadyBox">
-              <button type="button" class="btn-imperial btn-imperial-lg" id="btnDrawPrimary">
-                <span class="btn-imperial-sheen" aria-hidden="true"></span>
-                <span>✦ 开启我的圣诞奇迹 ✦</span>
-              </button>
-              <p class="cta-sub-note">当前账号尊享唯一一次抽取资格 · 祝今夜好运降临</p>
+          <div class="claimed-ribbon" id="ctaClaimedBox" hidden>
+            <img src="./assets/prize-ssr.jpg" alt="" class="claimed-orb-img" id="claimedPrizeThumb" />
+            <div class="claimed-copy">
+              <div class="claimed-kicker">您已完成本次圣夜专属启封（每人限 1 次）</div>
+              <div class="claimed-title-row">
+                <span class="tier-badge tier-ssr" id="claimedTierBadge">SSR</span>
+                <strong class="claimed-prize-name" id="claimedPrizeName">极光圣诞皇冠礼匣</strong>
+                <span class="claimed-serial" id="claimedSerial">#NOEL-0001</span>
+              </div>
             </div>
-
-            <!-- State 2: Guest already used their 1 chance -->
-            <div class="cta-claimed-box" id="ctaClaimedBox" hidden>
-              <img src="./assets/prize-ssr.jpg" alt="" class="claimed-thumb" id="claimedPrizeThumb" />
-              <div class="claimed-info">
-                <div class="claimed-kicker">您已完成本次圣诞专属礼遇抽取（每人限 1 次）</div>
-                <div class="claimed-title-row">
-                  <span class="tier-badge tier-ssr" id="claimedTierBadge">SSR</span>
-                  <strong class="claimed-prize-name" id="claimedPrizeName">极光圣诞皇冠礼匣</strong>
-                  <span class="claimed-serial" id="claimedSerial">#NOEL-0001</span>
-                </div>
-              </div>
-              <div class="claimed-actions">
-                <button type="button" class="btn-gold-outline" id="btnViewMyCert">重温凭证</button>
-                <button type="button" class="btn-imperial btn-imperial-sm" id="btnDownloadMyCert">下载贺卡</button>
-              </div>
+            <div class="claimed-actions">
+              <button type="button" class="btn-outline-lux" id="btnViewMyCert">重温凭证</button>
+              <button type="button" class="btn-liquid-gold btn-liquid-sm" id="btnDownloadMyCert">下载贺卡</button>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Curated Luxury Prize Lookbook Gallery -->
-      <section class="lookbook-section" aria-label="今夜典藏礼遇一览">
-        <div class="lookbook-head">
-          <div>
-            <div class="lookbook-en">CURATED HOLIDAY COLLECTION</div>
-            <h2 class="lookbook-title">今夜典藏礼遇陈列</h2>
-          </div>
-          <div class="lookbook-meta" id="lookbookSummaryMeta">共 8 款圣夜高定臻礼 · 实时概率与库存公示</div>
+      <!-- Floating Exhibition Lookbook Gallery -->
+      <section class="exhibition-section" aria-label="今夜典藏礼遇陈列">
+        <div class="exhibition-head">
+          <div class="exhibition-en">CURATED HAUTE HOLIDAY COLLECTION</div>
+          <h2 class="exhibition-title">今 夜 典 藏 礼 遇 陈 列</h2>
+          <p class="exhibition-meta" id="lookbookSummaryMeta">八款圣夜高定臻礼 · 实时概率与珍品余量公示</p>
         </div>
-        <div class="lookbook-grid" id="lookbookGrid"></div>
+        <div class="exhibition-grid" id="lookbookGrid"></div>
       </section>
     </main>
 
-    <footer class="lux-footer">
-      <span>MAISON NOËL · 圣夜鎏金奇迹殿堂</span>
+    <footer class="sanctuary-footer">
+      <span>MAISON NOËL · PARIS 2026</span>
       <span>·</span>
-      <span>一人一码严格限抽 1 次 · 轻触右上角北极星召唤圣夜雪橇 · 按 <kbd>M</kbd> 聆听八音盒</span>
+      <span>一人一码严格限抽 1 次 · 轻触右上角北极星召唤圣夜雪橇 · 按 <kbd>M</kbd> 聆听圣诞八音盒</span>
     </footer>
   </div>
 
   <!-- ======================================================================
-       VIEW 3: ADMIN ANALYTICS & OPERATIONS CONSOLE
+       VIEW 3: NOËL SENTINEL — STEALTH OWNER-ONLY REAL-TIME MONITOR CONSOLE
+       Accessible ONLY via #sentinel URL, 5x North Star click, or Ctrl+Shift+M
        ====================================================================== -->
-  <div class="view-screen view-admin" id="viewAdmin" hidden>
-    <header class="lux-topbar admin-topbar">
-      <div class="topbar-brand">
-        <div class="topbar-crest" aria-hidden="true">
-          <svg viewBox="0 0 40 40" width="32" height="32" fill="none">
-            <circle cx="20" cy="20" r="18" stroke="#f0ca78" stroke-width="1.2"/>
-            <path d="M12 26V18M20 26V11M28 26V15" stroke="#f0ca78" stroke-width="2.4" stroke-linecap="round"/>
-          </svg>
+  <div class="view-screen view-sentinel" id="viewAdmin" hidden>
+    <header class="sentinel-topbar">
+      <div class="sentinel-brand">
+        <div class="live-radar-badge">
+          <span class="radar-ping"></span>
+          <span>LIVE MONITOR</span>
         </div>
         <div>
-          <div class="topbar-en">MAISON NOËL · ADMIN CONSOLE</div>
-          <div class="topbar-cn">圣夜数据星盘 · 后台统计中心</div>
+          <div class="nav-en">NOËL SENTINEL · OWNER EXCLUSIVE</div>
+          <div class="nav-cn">圣夜实时数据监控台</div>
         </div>
       </div>
 
-      <div class="admin-head-actions">
-        <button type="button" class="lux-icon-btn" id="btnSeedDemoData" title="一键注入 18 位平安夜宾客示例数据以预览完整报表">
-          注入演示数据
-        </button>
-        <button type="button" class="lux-icon-btn lux-icon-btn-gold" id="btnAdminExportCsv">
-          导出 CSV 报表
-        </button>
-        <button type="button" class="lux-icon-btn" id="btnAdminExportJson">
-          备份 JSON
-        </button>
-        <button type="button" class="lux-icon-btn" id="btnBackToHall">
-          返回抽奖殿堂
-        </button>
-        <button type="button" class="lux-icon-btn" id="btnAdminLogout">
-          退出后台
-        </button>
+      <div class="sentinel-clock-pill">
+        <span>实时监控时钟</span>
+        <strong id="sentinelLiveClock">--:--:--</strong>
+      </div>
+
+      <div class="sentinel-actions">
+        <button type="button" class="orb-btn" id="btnSeedDemoData">注入演示数据</button>
+        <button type="button" class="orb-btn orb-btn-gold" id="btnAdminExportCsv">导出 CSV</button>
+        <button type="button" class="orb-btn" id="btnAdminExportJson">导出备份</button>
+        <button type="button" class="orb-btn" id="btnAdminImportJson">导入备份</button>
+        <input type="file" id="adminImportJsonInput" accept="application/json" hidden />
+        <button type="button" class="orb-btn" id="btnBackToHall">返回前台</button>
+        <button type="button" class="orb-btn" id="btnAdminLogout">锁定退出</button>
       </div>
     </header>
 
-    <main class="admin-main">
-      <!-- Real-Time KPI Summary Strip -->
-      <section class="admin-kpi-grid" id="adminKpiGrid" aria-label="核心运营指标"></section>
+    <main class="sentinel-main">
+      <!-- Dynamic Low Stock Alert Bar -->
+      <div class="sentinel-alert-banner" id="sentinelAlertBanner" hidden></div>
 
-      <!-- Admin Sub-Navigation -->
-      <div class="admin-tabs-bar">
-        <div class="admin-tab-group">
-          <button type="button" class="admin-tab-btn active" data-admin-tab="overview">数据概览与图表</button>
-          <button type="button" class="admin-tab-btn" data-admin-tab="users">宾客与中奖明细</button>
-          <button type="button" class="admin-tab-btn" data-admin-tab="prizes">奖池权重与系统设置</button>
+      <!-- 6 Live Executive Telemetry KPI Cards -->
+      <section class="sentinel-kpi-grid" id="adminKpiGrid" aria-label="核心实时监控指标"></section>
+
+      <!-- Sub-Navigation Tabs -->
+      <div class="sentinel-tabs-bar">
+        <div class="sentinel-tab-group">
+          <button type="button" class="admin-tab-btn active" data-admin-tab="telemetry">实时监控与图表</button>
+          <button type="button" class="admin-tab-btn" data-admin-tab="users">贵宾台账与拦截</button>
+          <button type="button" class="admin-tab-btn" data-admin-tab="prizes">奖池配置与密钥安全</button>
         </div>
         <button type="button" class="mini-danger-btn" id="btnAdminClearRecords">清空全部记录并重置库存</button>
       </div>
 
-      <!-- Pane 1: Visual Charts & Distribution -->
-      <section class="admin-tab-pane" data-admin-pane="overview">
-        <div class="admin-charts-row">
-          <div class="admin-card">
-            <div class="admin-card-head">
-              <h3>稀有度中出占比</h3>
-              <span>SSR / SR / R / N 实时分布</span>
-            </div>
-            <div id="adminDonutWrap"></div>
-          </div>
-
-          <div class="admin-card">
-            <div class="admin-card-head">
-              <h3>近 8 小时抽奖活跃趋势</h3>
-              <span>按整点统计参与人次</span>
+      <!-- Pane 1: Telemetry Charts + Live Event Stream -->
+      <section class="admin-tab-pane" data-admin-pane="telemetry">
+        <div class="sentinel-telemetry-grid">
+          <div class="sentinel-panel">
+            <div class="panel-head-row">
+              <h3>近 8 小时参与活跃曲线</h3>
+              <span>实时整点抽奖速率</span>
             </div>
             <div id="adminHourlyWrap"></div>
           </div>
+
+          <div class="sentinel-panel">
+            <div class="panel-head-row">
+              <h3>稀有度中出结构</h3>
+              <span>SSR / SR / R / N 占比</span>
+            </div>
+            <div id="adminDonutWrap"></div>
+          </div>
         </div>
 
-        <div class="admin-card">
-          <div class="admin-card-head">
-            <h3>各典藏礼遇中出统计与库存监控</h3>
-            <span>实际中出比例 vs 设定权重概率</span>
+        <div class="sentinel-telemetry-grid sentinel-lower-grid">
+          <div class="sentinel-panel">
+            <div class="panel-head-row">
+              <h3>实时事件监控流</h3>
+              <span>入场 · 开奖 · 大奖 · 防刷拦截</span>
+            </div>
+            <div class="event-feed-list" id="sentinelEventFeed"></div>
           </div>
-          <div class="dist-list" id="adminPrizeDistWrap"></div>
+
+          <div class="sentinel-panel">
+            <div class="panel-head-row">
+              <h3>奖池健康度与概率漂移监控</h3>
+              <span>实占比例 vs 设定权重 · 低库存告警</span>
+            </div>
+            <div class="dist-list" id="adminPrizeDistWrap"></div>
+          </div>
         </div>
       </section>
 
-      <!-- Pane 2: Searchable & Filterable User Ledger -->
+      <!-- Pane 2: Guest Ledger & Anti-Cheat Inspection -->
       <section class="admin-tab-pane" data-admin-pane="users" hidden>
-        <div class="admin-card">
+        <div class="sentinel-panel">
           <div class="users-toolbar">
             <div class="filter-group">
-              <button type="button" class="filter-pill active" data-filter="all">全部宾客</button>
-              <button type="button" class="filter-pill" data-filter="drawn">已完成抽奖</button>
+              <button type="button" class="filter-pill active" data-filter="all">全部贵宾</button>
+              <button type="button" class="filter-pill" data-filter="drawn">已抽奖</button>
               <button type="button" class="filter-pill" data-filter="pending">待抽奖</button>
               <button type="button" class="filter-pill" data-filter="rare">SSR / SR 大奖</button>
+              <button type="button" class="filter-pill" data-filter="blocked">触发防刷拦截</button>
             </div>
             <div class="users-search-wrap">
               <input type="search" id="adminUserSearch" class="lux-input-sm" placeholder="搜索姓名、通行码、奖品或编号…" />
-              <span class="users-count-tag" id="adminUsersCount">共 0 条记录</span>
+              <span class="users-count-tag" id="adminUsersCount">共 0 位贵宾</span>
             </div>
           </div>
 
@@ -393,12 +389,12 @@
             <table class="lux-table">
               <thead>
                 <tr>
-                  <th>宾客与通行账号</th>
+                  <th>贵宾与通行账号</th>
                   <th>资格状态</th>
                   <th>所获圣夜礼遇</th>
                   <th>凭证编号</th>
-                  <th>抽奖 / 登录时间</th>
-                  <th>管理操作</th>
+                  <th>抽奖 / 入场时间</th>
+                  <th>主理操作</th>
                 </tr>
               </thead>
               <tbody id="adminUsersTbody"></tbody>
@@ -407,48 +403,48 @@
         </div>
       </section>
 
-      <!-- Pane 3: Prize Pool & System Configuration -->
+      <!-- Pane 3: Prize Config & SHA-256 Owner Key Security -->
       <section class="admin-tab-pane" data-admin-pane="prizes" hidden>
-        <div class="admin-card">
-          <div class="admin-card-head">
-            <h3>系统规则与安全密钥</h3>
-            <span>修改后点击右下角「保存配置」生效</span>
+        <div class="sentinel-panel">
+          <div class="panel-head-row">
+            <h3>主理人加密鉴权与库存保护</h3>
+            <span>密钥采用 SHA-256 哈希存储，前端不留明文</span>
           </div>
           <div class="admin-sys-grid">
             <label class="toggle-row">
               <span>
-                <strong>抽中后自动扣减有限奖品库存</strong>
-                <small>开启后库存归零的珍品将自动移出抽取池，避免超发</small>
+                <strong>抽中后自动扣减有限珍品库存</strong>
+                <small>开启后库存归零自动下架，防止物理礼遇超发</small>
               </span>
               <input type="checkbox" id="adminToggleConsumeStock" checked />
               <span class="toggle-switch"></span>
             </label>
 
-            <label class="lux-field compact-field">
-              <span class="lux-field-label">主理人后台密钥（至少 4 位）</span>
-              <input type="text" id="adminPasswordInput" class="lux-input-sm" maxlength="24" />
-            </label>
+            <div class="key-rotate-box">
+              <input type="password" id="newOwnerKeyInput" class="lux-input-sm" placeholder="输入新主理人密钥（至少 6 位）" maxlength="32" />
+              <button type="button" class="orb-btn orb-btn-gold" id="btnRotateOwnerKey">更换加密密钥</button>
+            </div>
           </div>
 
-          <div class="admin-card-head" style="margin-top: 22px;">
-            <h3>典藏奖池明细编辑</h3>
-            <button type="button" class="mini-ghost-btn" id="btnAdminRestoreStock">一键补满全部库存</button>
+          <div class="panel-head-row" style="margin-top: 22px;">
+            <h3>典藏奖池权重与库存明细</h3>
+            <button type="button" class="mini-ghost-btn" id="btnAdminRestoreStock">一键补满库存</button>
           </div>
           <div class="admin-prize-editor" id="adminPrizeEditorList"></div>
 
           <div class="admin-save-bar">
-            <button type="button" class="btn-imperial btn-imperial-gold" id="btnAdminSaveConfig">保存配置并立即同步到殿堂</button>
+            <button type="button" class="btn-liquid-gold btn-liquid-sm" id="btnAdminSaveConfig">保存配置并同步到殿堂</button>
           </div>
         </div>
       </section>
     </main>
   </div>
 
-  <!-- Foreground Celebration Canvas (Gold Leaf Confetti & Fireworks) -->
+  <!-- Foreground Celebration Canvas (Shockwaves, Launching Fireworks & Gold Confetti) -->
   <canvas id="celebrationCanvas" class="canvas-layer canvas-celebration" aria-hidden="true"></canvas>
 
   <!-- ======================================================================
-       GRAND REVEAL CEREMONY MODAL (Full Nano Banana Luxury Portrait Card)
+       GRAND HOLOGRAPHIC REVEAL CEREMONY MODAL
        ====================================================================== -->
   <div class="modal-backdrop" id="revealModal" role="dialog" aria-modal="true" aria-labelledby="revealTitle" hidden>
     <div class="reveal-rays" aria-hidden="true"></div>
@@ -480,34 +476,48 @@
       </div>
 
       <div class="reveal-actions">
-        <button type="button" class="btn-imperial btn-imperial-gold" id="btnDownloadCard">保存高清鎏金贺卡</button>
-        <button type="button" class="btn-gold-outline" id="btnCopyResult">复制中奖喜报</button>
-        <button type="button" class="btn-gold-outline" id="btnDoneReveal">珍藏返回</button>
+        <button type="button" class="btn-liquid-gold btn-liquid-sm" id="btnDownloadCard">保存高清鎏金贺卡</button>
+        <button type="button" class="btn-outline-lux" id="btnCopyResult">复制喜报</button>
+        <button type="button" class="btn-outline-lux" id="btnDoneReveal">珍藏返回</button>
       </div>
     </div>
   </div>
 
-  <!-- Quick Admin Password Unlock Modal (When clicking 后台统计 from Hall) -->
-  <div class="modal-backdrop" id="adminAuthModal" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle" hidden>
-    <div class="quick-auth-card">
-      <button type="button" class="modal-close-float" id="btnCloseAdminAuth" aria-label="关闭">✕</button>
-      <div class="topbar-en" style="margin-bottom:6px;">MAISON NOËL · SECURITY</div>
-      <h2 id="adminModalTitle" class="form-title" style="margin-bottom:8px;">进入后台统计中心</h2>
-      <p class="form-note" style="margin-bottom:18px;">请输入主理人通行密钥（默认 <code>noel2026</code>）以查阅全站统计数据与宾客明细。</p>
-      <form id="quickAdminForm" novalidate>
-        <input type="password" id="quickAdminPwd" class="lux-input" placeholder="输入管理密钥…" autocomplete="current-password" />
-        <div class="form-error" id="quickAdminError" hidden></div>
-        <button type="submit" class="btn-imperial btn-imperial-gold" style="width:100%; margin-top:14px;">
-          验证并开启统计中心
+  <!-- ======================================================================
+       STEALTH OWNER-ONLY CRYPTOGRAPHIC VAULT GATE MODAL
+       Never shown to guests unless secret route/gesture/hotkey is triggered
+       ====================================================================== -->
+  <div class="modal-backdrop" id="sentinelGateModal" role="dialog" aria-modal="true" aria-labelledby="sentinelGateTitle" hidden>
+    <div class="sentinel-vault-dialog">
+      <button type="button" class="modal-close-float" id="btnCloseSentinelGate" aria-label="关闭">✕</button>
+      <div class="vault-seal-icon" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="44" height="44" fill="none">
+          <circle cx="24" cy="24" r="22" stroke="#f4d68c" stroke-width="1.2" stroke-dasharray="3 4"/>
+          <path d="M24 10 L27 21 L38 24 L27 27 L24 38 L21 27 L10 24 L21 21 Z" fill="#f4d68c"/>
+        </svg>
+      </div>
+      <div class="nav-en" style="margin-top:8px;">NOËL SENTINEL · RESTRICTED ACCESS</div>
+      <h2 id="sentinelGateTitle" class="vault-gate-title">主理人专属监控鉴权</h2>
+      <p class="vault-gate-sub">此入口仅限殿堂主理人本人使用，采用 SHA-256 密钥核验。</p>
+      <form id="sentinelGateForm" novalidate>
+        <div class="underline-field" style="margin: 18px 0 12px;">
+          <input type="password" id="sentinelMasterKeyInput" placeholder=" " autocomplete="current-password" required />
+          <label for="sentinelMasterKeyInput">输入主理人专属密钥</label>
+          <span class="underline-bar"></span>
+        </div>
+        <div class="form-error" id="sentinelGateError" hidden></div>
+        <button type="submit" class="btn-liquid-gold" style="width:100%; margin-top: 14px;">
+          <span class="liquid-glint" aria-hidden="true"></span>
+          <span>验证并开启实时监控台</span>
         </button>
       </form>
     </div>
   </div>
 
-  <!-- Toast Notification Stack -->
+  <!-- Toast Stack -->
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <!-- Modular Scripts (Zero External Dependencies) -->
+  <!-- Scripts -->
   <script src="./js/store.js" defer></script>
   <script src="./js/audio.js" defer></script>
   <script src="./js/atmosphere.js" defer></script>

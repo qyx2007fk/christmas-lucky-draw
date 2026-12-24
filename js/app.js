@@ -1,6 +1,6 @@
 /* ==========================================================================
    MAISON NOËL · Application Controller
-   Login Gate, Strictly 1-Draw-Per-Person Hall, Admin Analytics & Ceremonies
+   Cinematic Curtain Intro, Frameless Draw Hall, 3D Lookbook & Stealth Sentinel
    ========================================================================== */
 
 (function (global) {
@@ -8,33 +8,31 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     const store = Noel.store;
-    let currentMode = 'wheel'; // 'wheel' | 'giftbox'
+    let currentMode = 'wheel';
     let isAnimating = false;
     let activeRevealRecord = null;
     let lastGuestSessionBackup = null;
 
+    // Secret Owner Trigger State (5 rapid clicks on North Star)
+    let starClickTimes = [];
+
     const el = {
+      introOverlay: document.getElementById('introOverlay'),
+      btnSkipIntro: document.getElementById('btnSkipIntro'),
+      palaceImg: document.getElementById('palaceImg'),
       northStarTrigger: document.getElementById('northStarTrigger'),
 
-      // Views
       viewLogin: document.getElementById('viewLogin'),
       viewHall: document.getElementById('viewHall'),
       viewAdmin: document.getElementById('viewAdmin'),
 
-      // Login Gate
       loginCountdownLabel: document.getElementById('loginCountdownLabel'),
       loginCountdownTime: document.getElementById('loginCountdownTime'),
-      roleTabGuest: document.getElementById('roleTabGuest'),
-      roleTabAdmin: document.getElementById('roleTabAdmin'),
       guestLoginForm: document.getElementById('guestLoginForm'),
-      adminLoginForm: document.getElementById('adminLoginForm'),
       inputGuestName: document.getElementById('inputGuestName'),
       inputGuestAccount: document.getElementById('inputGuestAccount'),
       guestLoginError: document.getElementById('guestLoginError'),
-      inputAdminPassword: document.getElementById('inputAdminPassword'),
-      adminLoginError: document.getElementById('adminLoginError'),
 
-      // Hall Header & Stage
       guestTicketPill: document.getElementById('guestTicketPill'),
       ticketDot: document.getElementById('ticketDot'),
       ticketGuestName: document.getElementById('ticketGuestName'),
@@ -42,7 +40,6 @@
       btnMusic: document.getElementById('btnMusic'),
       musicLabel: document.getElementById('musicLabel'),
       btnSfx: document.getElementById('btnSfx'),
-      btnOpenAdminFromHall: document.getElementById('btnOpenAdminFromHall'),
       btnSwitchAccount: document.getElementById('btnSwitchAccount'),
 
       hallCountdownLine: document.getElementById('hallCountdownLine'),
@@ -50,6 +47,7 @@
       tabGiftbox: document.getElementById('tabGiftbox'),
       panelWheel: document.getElementById('panelWheel'),
       panelGiftbox: document.getElementById('panelGiftbox'),
+      celestialWheelStage: document.getElementById('celestialWheelStage'),
       wheelCanvas: document.getElementById('wheelCanvas'),
       wheelCenterBtn: document.getElementById('wheelCenterBtn'),
       wheelCenterLabel: document.getElementById('wheelCenterLabel'),
@@ -69,11 +67,9 @@
       lookbookSummaryMeta: document.getElementById('lookbookSummaryMeta'),
       lookbookGrid: document.getElementById('lookbookGrid'),
 
-      // Admin Console Navigation
       btnBackToHall: document.getElementById('btnBackToHall'),
       btnAdminLogout: document.getElementById('btnAdminLogout'),
 
-      // Reveal Modal
       revealModal: document.getElementById('revealModal'),
       btnCloseReveal: document.getElementById('btnCloseReveal'),
       btnDoneReveal: document.getElementById('btnDoneReveal'),
@@ -88,12 +84,11 @@
       btnDownloadCard: document.getElementById('btnDownloadCard'),
       btnCopyResult: document.getElementById('btnCopyResult'),
 
-      // Quick Admin Auth Modal
-      adminAuthModal: document.getElementById('adminAuthModal'),
-      btnCloseAdminAuth: document.getElementById('btnCloseAdminAuth'),
-      quickAdminForm: document.getElementById('quickAdminForm'),
-      quickAdminPwd: document.getElementById('quickAdminPwd'),
-      quickAdminError: document.getElementById('quickAdminError'),
+      sentinelGateModal: document.getElementById('sentinelGateModal'),
+      btnCloseSentinelGate: document.getElementById('btnCloseSentinelGate'),
+      sentinelGateForm: document.getElementById('sentinelGateForm'),
+      sentinelMasterKeyInput: document.getElementById('sentinelMasterKeyInput'),
+      sentinelGateError: document.getElementById('sentinelGateError'),
 
       toastStack: document.getElementById('toastStack')
     };
@@ -101,7 +96,8 @@
     // Instantiate Engines
     const atmosphere = new Noel.AtmosphereEngine(
       document.getElementById('atmosphereCanvas'),
-      document.getElementById('celebrationCanvas')
+      document.getElementById('celebrationCanvas'),
+      el.palaceImg
     );
     const wheel = new Noel.GildedWheel(el.wheelCanvas);
     const giftWall = new Noel.GiftBoxWall(el.giftboxGrid, (slotIdx) => {
@@ -109,12 +105,43 @@
       executeCeremonyDraw({ giftSlot: slotIdx });
     });
 
-    const adminConsole = new Noel.AdminConsole(el.viewAdmin, {
-      toast: showToast
-    });
-    adminConsole.bindEvents();
+    const sentinelMonitor = new Noel.SentinelMonitor(el.viewAdmin, { toast: showToast });
+    sentinelMonitor.bindEvents();
 
     Noel.audio.setSfxEnabled(store.db.sfxEnabled !== false);
+
+    // -----------------------------------------------------------------------
+    // 1. Cinematic Opening Curtain Animation Sequence
+    // -----------------------------------------------------------------------
+    let introFinished = false;
+    function finishIntro(instant = false) {
+      if (introFinished) return;
+      introFinished = true;
+      if (instant) {
+        el.introOverlay.classList.add('is-parting', 'is-done');
+        setTimeout(() => { el.introOverlay.hidden = true; }, 350);
+      } else {
+        el.introOverlay.classList.add('is-parting');
+        atmosphere.spawnShockwave(window.innerWidth / 2, window.innerHeight / 2, '#f7d179', 520);
+        setTimeout(() => {
+          el.introOverlay.classList.add('is-done');
+          setTimeout(() => { el.introOverlay.hidden = true; }, 850);
+        }, 1250);
+      }
+      // Summon Santa's sleigh shortly after curtains part!
+      setTimeout(() => atmosphere.summonSleigh(false), 3200);
+    }
+
+    function runOpeningIntro() {
+      // If entering directly via #sentinel secret route, skip curtain quickly
+      if (isSentinelHash()) {
+        finishIntro(true);
+        return;
+      }
+      setTimeout(() => finishIntro(false), 1850);
+    }
+
+    el.btnSkipIntro.addEventListener('click', () => finishIntro(true));
 
     // -----------------------------------------------------------------------
     // Helpers
@@ -154,14 +181,43 @@
       ta.style.opacity = '0';
       document.body.appendChild(ta);
       ta.select();
-      try {
-        document.execCommand('copy');
-        showToast(okMsg);
-      } catch (e) {
-        showToast('复制失败，请手动复制');
-      }
+      try { document.execCommand('copy'); showToast(okMsg); } catch (e) {}
       ta.remove();
     }
+
+    // -----------------------------------------------------------------------
+    // Stealth Owner Sentinel Trigger (#sentinel / ?console=owner / 5x Star / Ctrl+Shift+M)
+    // -----------------------------------------------------------------------
+    function isSentinelHash() {
+      const h = (window.location.hash || '').toLowerCase();
+      const q = new URLSearchParams(window.location.search);
+      return h === '#sentinel' || h === '#monitor' || q.get('console') === 'owner';
+    }
+
+    function openSentinelGate() {
+      if (store.session && store.session.role === 'owner') {
+        syncView();
+        return;
+      }
+      el.sentinelMasterKeyInput.value = '';
+      el.sentinelGateError.hidden = true;
+      el.sentinelGateModal.hidden = false;
+      setTimeout(() => el.sentinelMasterKeyInput.focus(), 80);
+    }
+
+    function closeSentinelGate() {
+      el.sentinelGateModal.hidden = true;
+      if (isSentinelHash() && (!store.session || store.session.role !== 'owner')) {
+        history.replaceState(null, '', window.location.pathname);
+      }
+    }
+
+    window.addEventListener('hashchange', () => {
+      if (isSentinelHash()) {
+        finishIntro(true);
+        openSentinelGate();
+      }
+    });
 
     // -----------------------------------------------------------------------
     // Live Christmas Eve Countdown
@@ -197,37 +253,38 @@
 
       el.loginCountdownLabel.textContent = label;
       el.loginCountdownTime.textContent = timeStr;
-      el.hallCountdownLine.textContent = `${label} ${timeStr} · 每位受邀贵宾尊享唯一一次启封机会`;
+      el.hallCountdownLine.textContent = `${label} ${timeStr} · 每位贵宾尊享唯一一次启封`;
     }
 
     // -----------------------------------------------------------------------
-    // View Router (Login / Guest Draw Hall / Admin Analytics Console)
+    // View Router
     // -----------------------------------------------------------------------
     function syncView() {
       const session = store.session;
 
       if (!session) {
+        sentinelMonitor.stopClock();
         el.viewLogin.hidden = false;
         el.viewHall.hidden = true;
         el.viewAdmin.hidden = true;
         return;
       }
 
-      if (session.role === 'admin') {
+      if (session.role === 'owner') {
         el.viewLogin.hidden = true;
         el.viewHall.hidden = true;
         el.viewAdmin.hidden = false;
-        adminConsole.render();
+        sentinelMonitor.render();
         return;
       }
 
-      // Guest Hall
       const user = store.getCurrentUser();
       if (!user) {
         store.logout();
         return;
       }
 
+      sentinelMonitor.stopClock();
       el.viewLogin.hidden = true;
       el.viewAdmin.hidden = true;
       el.viewHall.hidden = false;
@@ -237,7 +294,6 @@
     function syncAudioUI() {
       const sfxOn = store.db.sfxEnabled !== false;
       el.btnSfx.classList.toggle('active-on', sfxOn);
-
       const musicOn = Noel.audio.musicPlaying;
       el.btnMusic.classList.toggle('active-on', musicOn);
       el.musicLabel.textContent = musicOn ? '演奏中' : '八音盒';
@@ -257,14 +313,10 @@
       const existingDraw = store.getUserDraw(user.account);
       const hasDrawn = !!user.hasDrawn;
 
-      // Update Header Ticket Pill
-      el.ticketGuestName.textContent = `${user.displayName}`;
+      el.ticketGuestName.textContent = user.displayName;
       el.ticketDot.classList.toggle('used', hasDrawn);
-      el.ticketChanceStatus.textContent = hasDrawn
-        ? '已启封专属礼遇 · 查看凭证'
-        : '剩余抽奖机会：1 / 1';
+      el.ticketChanceStatus.textContent = hasDrawn ? '已启封 · 查看我的凭证' : '剩余 1 次启封机会';
 
-      // Update Wheel & Gift Vault Lock State
       const eligible = store.getEligiblePrizes();
       if (!isAnimating) {
         wheel.setPrizes(eligible.length > 0 ? eligible : store.db.prizes);
@@ -280,10 +332,9 @@
       }
 
       el.vaultGuideText.textContent = hasDrawn
-        ? '您已完成本次圣诞专属礼匣启封，下方可随时重温及下载高清鎏金中奖凭证。'
-        : '六尊圣夜丝绒礼匣静候开启：请凭直觉轻触其一亲手解开丝带，或点击下方主按钮由星光为您择定。';
+        ? '您已完成本次圣夜专属礼匣启封，下方可随时重温及保存高清鎏金凭证。'
+        : '六尊圣夜丝绒秘匣悬浮待启：请轻触其一亲手解开丝带，或点击下方按钮由星芒为您择定。';
 
-      // Toggle Primary CTA vs Personal Claimed Trophy Strip
       el.ctaReadyBox.hidden = hasDrawn;
       el.ctaClaimedBox.hidden = !hasDrawn;
 
@@ -306,41 +357,52 @@
       const eligible = store.getEligiblePrizes();
       const totalWeight = eligible.reduce((s, p) => s + Math.max(0, Number(p.weight) || 0), 0);
 
-      const stats = store.getAnalytics();
-      el.lookbookSummaryMeta.textContent = `共 ${prizes.length} 款高定圣夜臻礼 · 已诞生 ${stats.totalDraws} 位幸运贵宾`;
+      el.lookbookSummaryMeta.textContent = `八款高定圣夜典藏臻礼 · 实时概率与库存透明公示`;
 
-      el.lookbookGrid.innerHTML = prizes.map((p) => {
+      el.lookbookGrid.innerHTML = '';
+      prizes.forEach((p) => {
         const tier = Noel.TIERS[p.tier] || Noel.TIERS.N;
         const depleted = store.db.consumeStock && p.stock === 0;
         const prob = !depleted && totalWeight > 0
           ? ((Math.max(0, Number(p.weight) || 0) / totalWeight) * 100).toFixed(1)
           : '0.0';
         const stockStr = store.db.consumeStock
-          ? (p.stock < 0 ? '礼遇不限量' : p.stock === 0 ? '已全部派发' : `仅余 ${p.stock} 份`)
+          ? (p.stock < 0 ? '礼遇不限量' : p.stock === 0 ? '已全部派发' : `珍藏余 ${p.stock} 份`)
           : '礼遇不限量';
 
-        return `
-          <article class="lookbook-card${p.tier === 'SSR' ? ' is-ssr' : ''}${depleted ? ' depleted' : ''}">
-            <div class="lookbook-art">
-              <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy" />
-              <span class="tier-badge ${tier.badgeClass} lookbook-art-badge">${tier.short}</span>
-              <span class="lookbook-prob-pill">${prob}%</span>
+        const card = document.createElement('article');
+        card.className = `exhibit-card${p.tier === 'SSR' ? ' is-ssr' : ''}${depleted ? ' depleted' : ''}`;
+        card.innerHTML = `
+          <div class="exhibit-art">
+            <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy" />
+            <span class="tier-badge ${tier.badgeClass} exhibit-badge">${tier.short}</span>
+            <span class="exhibit-prob">${prob}%</span>
+          </div>
+          <div class="exhibit-body">
+            <div class="exhibit-name">${escapeHtml(p.name)}</div>
+            <div class="exhibit-desc">${escapeHtml(p.desc || '')}</div>
+            <div class="exhibit-foot">
+              <span>${tier.label.split('·')[1] || tier.short}</span>
+              <span>${stockStr}</span>
             </div>
-            <div class="lookbook-body">
-              <div class="lookbook-name">${escapeHtml(p.name)}</div>
-              <div class="lookbook-desc">${escapeHtml(p.desc || '')}</div>
-              <div class="lookbook-foot">
-                <span>${tier.label.split('·')[1] || tier.short}</span>
-                <span>${stockStr}</span>
-              </div>
-            </div>
-          </article>
+          </div>
         `;
-      }).join('');
+
+        // Silky 3D perspective hover tilt on each lookbook exhibition piece
+        card.addEventListener('pointermove', (e) => {
+          const rect = card.getBoundingClientRect();
+          const x = (e.clientX - rect.left) / rect.width - 0.5;
+          const y = (e.clientY - rect.top) / rect.height - 0.5;
+          card.style.transform = `perspective(800px) translateY(-6px) rotateX(${(-y * 9).toFixed(2)}deg) rotateY(${(x * 9).toFixed(2)}deg)`;
+        });
+        card.addEventListener('pointerleave', () => { card.style.transform = ''; });
+
+        el.lookbookGrid.appendChild(card);
+      });
     }
 
     // -----------------------------------------------------------------------
-    // Strict 1-Chance Draw Ceremony
+    // Strict 1-Chance Draw Ceremony + Vortex Energy FX
     // -----------------------------------------------------------------------
     function executeCeremonyDraw(options = {}) {
       if (isAnimating) return;
@@ -348,9 +410,7 @@
       const result = store.executeDrawForCurrentUser(currentMode);
       if (!result.ok) {
         showToast(result.error || '无法执行抽奖');
-        if (result.existingDraw) {
-          openRevealModal(result.existingDraw, false);
-        }
+        if (result.existingDraw) openRevealModal(result.existingDraw, false);
         syncView();
         return;
       }
@@ -359,10 +419,21 @@
       el.wheelCenterBtn.disabled = true;
       el.btnDrawPrimary.disabled = true;
 
+      // Activate swirling golden ember vortex + accelerating astrolabe rings!
+      const stageRect = el.celestialWheelStage.getBoundingClientRect();
+      atmosphere.setVortex(
+        true,
+        stageRect.width > 0 ? stageRect.left + stageRect.width / 2 : window.innerWidth / 2,
+        stageRect.height > 0 ? stageRect.top + stageRect.height / 2 : window.innerHeight * 0.45
+      );
+      el.celestialWheelStage.classList.add('is-charging');
+
       const { chosen, record, wheelSnapshot } = result;
 
       const onAnimationComplete = () => {
         isAnimating = false;
+        atmosphere.setVortex(false);
+        el.celestialWheelStage.classList.remove('is-charging');
         syncView();
         openRevealModal(record, true);
       };
@@ -370,11 +441,11 @@
       if (currentMode === 'wheel') {
         wheel.setPrizes(wheelSnapshot);
         const idx = Math.max(0, wheelSnapshot.findIndex((p) => p.id === chosen.id));
-        wheel.spinTo(idx, () => setTimeout(onAnimationComplete, 320));
+        wheel.spinTo(idx, () => setTimeout(onAnimationComplete, 300));
       } else if (typeof options.giftSlot === 'number') {
-        giftWall.openSlot(options.giftSlot, record, () => setTimeout(onAnimationComplete, 320));
+        giftWall.openSlot(options.giftSlot, record, () => setTimeout(onAnimationComplete, 300));
       } else {
-        giftWall.runSpotlightDraw(record, () => setTimeout(onAnimationComplete, 320));
+        giftWall.runSpotlightDraw(record, () => setTimeout(onAnimationComplete, 300));
       }
     }
 
@@ -405,46 +476,23 @@
       if (withFireworks) {
         atmosphere.burstCelebration(record.tier);
         Noel.audio.playWinFanfare(record.tier);
-        if (record.tier === 'SSR') {
-          atmosphere.summonSleigh(false);
-        }
+        if (record.tier === 'SSR') atmosphere.summonSleigh(false);
       }
     }
 
-    function closeRevealModal() {
-      el.revealModal.hidden = true;
-    }
+    function closeRevealModal() { el.revealModal.hidden = true; }
 
-    // 3D Foil Card Tilt
     el.foilCard.addEventListener('pointermove', (e) => {
       const rect = el.foilCard.getBoundingClientRect();
       const x = (e.clientX - rect.left) / rect.width - 0.5;
       const y = (e.clientY - rect.top) / rect.height - 0.5;
-      el.foilCard.style.transform = `perspective(950px) rotateX(${(-y * 9).toFixed(2)}deg) rotateY(${(x * 11).toFixed(2)}deg)`;
+      el.foilCard.style.transform = `perspective(950px) rotateX(${(-y * 10).toFixed(2)}deg) rotateY(${(x * 12).toFixed(2)}deg)`;
     });
-    el.foilCard.addEventListener('pointerleave', () => {
-      el.foilCard.style.transform = '';
-    });
+    el.foilCard.addEventListener('pointerleave', () => { el.foilCard.style.transform = ''; });
 
     // -----------------------------------------------------------------------
     // Event Listeners
     // -----------------------------------------------------------------------
-    // Login Role Tabs
-    [el.roleTabGuest, el.roleTabAdmin].forEach((tab) => {
-      tab.addEventListener('click', () => {
-        const isGuest = tab.dataset.role === 'guest';
-        el.roleTabGuest.classList.toggle('active', isGuest);
-        el.roleTabGuest.setAttribute('aria-selected', String(isGuest));
-        el.roleTabAdmin.classList.toggle('active', !isGuest);
-        el.roleTabAdmin.setAttribute('aria-selected', String(!isGuest));
-        el.guestLoginForm.hidden = !isGuest;
-        el.adminLoginForm.hidden = isGuest;
-        el.guestLoginError.hidden = true;
-        el.adminLoginError.hidden = true;
-      });
-    });
-
-    // Guest Login Submit
     el.guestLoginForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const res = store.loginGuest(el.inputGuestName.value, el.inputGuestAccount.value);
@@ -454,36 +502,59 @@
         return;
       }
       el.guestLoginError.hidden = true;
-      Noel.audio.playSleighBells(0.6);
+      Noel.audio.playSleighBells(0.65);
+      atmosphere.spawnShockwave(window.innerWidth / 2, window.innerHeight / 2, '#f7d179', 420);
       if (res.user.hasDrawn) {
-        showToast(`欢迎归来，${res.user.displayName}！您的 1 次抽奖机会已使用，可随时重温专属凭证`);
+        showToast(`欢迎归来，${res.user.displayName}！您的 1 次抽奖机会已使用，可随时查阅凭证`);
       } else {
-        showToast(`欢迎莅临圣夜殿堂，${res.user.displayName}！已为您签发 1 次专属抽奖机会`);
+        showToast(`欢迎莅临圣夜殿堂，${res.user.displayName}！已为您签发 1 次专属启封机会`);
       }
       syncView();
     });
 
-    // Admin Login Submit
-    el.adminLoginForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const res = store.loginAdmin(el.inputAdminPassword.value);
-      if (!res.ok) {
-        el.adminLoginError.textContent = res.error;
-        el.adminLoginError.hidden = false;
+    // North Star: Single click summons Santa Sleigh; 5 rapid clicks opens Owner Sentinel Gate!
+    el.northStarTrigger.addEventListener('click', () => {
+      const now = Date.now();
+      starClickTimes = starClickTimes.filter((t) => now - t < 2400);
+      starClickTimes.push(now);
+
+      if (starClickTimes.length >= 5) {
+        starClickTimes = [];
+        openSentinelGate();
         return;
       }
-      el.adminLoginError.hidden = true;
-      el.inputAdminPassword.value = '';
-      showToast('已进入圣夜数据星盘 · 后台统计中心');
+
+      if (starClickTimes.length === 1) {
+        atmosphere.summonSleigh(true);
+        showToast('圣夜驯鹿雪橇正携星尘飞越极光穹顶');
+      }
+    });
+
+    // Stealth Owner Gate Form
+    el.btnCloseSentinelGate.addEventListener('click', closeSentinelGate);
+    el.sentinelGateModal.addEventListener('click', (e) => {
+      if (e.target === el.sentinelGateModal) closeSentinelGate();
+    });
+
+    el.sentinelGateForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (store.session && store.session.role === 'guest') {
+        lastGuestSessionBackup = Noel.deepClone(store.session);
+      }
+      const res = await store.loginOwner(el.sentinelMasterKeyInput.value);
+      if (!res.ok) {
+        el.sentinelGateError.textContent = res.error;
+        el.sentinelGateError.hidden = false;
+        return;
+      }
+      el.sentinelGateError.hidden = true;
+      el.sentinelMasterKeyInput.value = '';
+      el.sentinelGateModal.hidden = true;
+      showToast('主理人鉴权通过 · NOËL SENTINEL 实时监控台已上线');
       syncView();
     });
 
     // Hall Controls
-    el.northStarTrigger.addEventListener('click', () => {
-      atmosphere.summonSleigh(true);
-      showToast('圣夜驯鹿雪橇正携星尘飞越极光穹顶');
-    });
-
     el.btnMusic.addEventListener('click', () => {
       const playing = Noel.audio.toggleMusic();
       syncAudioUI();
@@ -517,11 +588,8 @@
       const u = store.getCurrentUser();
       if (!u) return;
       const draw = store.getUserDraw(u.account);
-      if (draw) {
-        openRevealModal(draw, false);
-      } else {
-        showToast(`${u.displayName}（${u.rawAccount || u.account}）尚余 1 次专属圣诞抽奖机会`);
-      }
+      if (draw) openRevealModal(draw, false);
+      else showToast(`${u.displayName} 尚余 1 次圣夜启封机会`);
     });
 
     el.btnViewMyCert.addEventListener('click', () => {
@@ -534,8 +602,9 @@
       const u = store.getCurrentUser();
       const draw = u ? store.getUserDraw(u.account) : null;
       if (draw) {
+        store.recordCardDownload(draw);
         Noel.exportWinnerCardPng(draw);
-        showToast('正在生成 1080P 鎏金圣诞中奖凭证…');
+        showToast('正在生成 1080P 鎏金圣诞中奖贺卡…');
       }
     });
 
@@ -544,38 +613,12 @@
       store.logout();
       el.inputGuestName.value = '';
       el.inputGuestAccount.value = '';
-      showToast('已退出当前宾客通行证');
+      showToast('已退出当前贵宾请柬会话');
     });
 
-    // Quick Admin Auth from Hall
-    el.btnOpenAdminFromHall.addEventListener('click', () => {
-      el.quickAdminPwd.value = '';
-      el.quickAdminError.hidden = true;
-      el.adminAuthModal.hidden = false;
-      setTimeout(() => el.quickAdminPwd.focus(), 80);
-    });
-
-    el.btnCloseAdminAuth.addEventListener('click', () => { el.adminAuthModal.hidden = true; });
-    el.adminAuthModal.addEventListener('click', (e) => {
-      if (e.target === el.adminAuthModal) el.adminAuthModal.hidden = true;
-    });
-
-    el.quickAdminForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      lastGuestSessionBackup = store.session ? Noel.deepClone(store.session) : null;
-      const res = store.loginAdmin(el.quickAdminPwd.value);
-      if (!res.ok) {
-        el.quickAdminError.textContent = res.error;
-        el.quickAdminError.hidden = false;
-        return;
-      }
-      el.adminAuthModal.hidden = true;
-      showToast('验证通过 · 欢迎主理人进入后台统计中心');
-      syncView();
-    });
-
-    // Admin Return / Logout
+    // Owner Console Return / Logout
     el.btnBackToHall.addEventListener('click', () => {
+      if (isSentinelHash()) history.replaceState(null, '', window.location.pathname);
       if (lastGuestSessionBackup && lastGuestSessionBackup.role === 'guest' && store.db.users[lastGuestSessionBackup.account]) {
         store.saveSession(lastGuestSessionBackup);
       } else {
@@ -585,8 +628,9 @@
 
     el.btnAdminLogout.addEventListener('click', () => {
       lastGuestSessionBackup = null;
+      if (isSentinelHash()) history.replaceState(null, '', window.location.pathname);
       store.logout();
-      showToast('已退出后台管理');
+      showToast('已安全锁定并退出监控台');
     });
 
     // Reveal Modal Actions
@@ -598,6 +642,7 @@
 
     el.btnDownloadCard.addEventListener('click', () => {
       if (!activeRevealRecord) return;
+      store.recordCardDownload(activeRevealRecord);
       Noel.exportWinnerCardPng(activeRevealRecord);
       showToast('已生成并下载 1080×1440 鎏金中奖贺卡');
     });
@@ -609,17 +654,23 @@
       copyText(text, '中奖喜报已复制到剪贴板');
     });
 
-    // Keyboard Shortcuts
+    // Global Hotkeys (Esc, M for Music, Ctrl+Shift+M for Stealth Owner Sentinel)
     window.addEventListener('keydown', (e) => {
-      const tag = (e.target && e.target.tagName) || '';
-      const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+      if (e.ctrlKey && e.shiftKey && (e.key === 'M' || e.key === 'm')) {
+        e.preventDefault();
+        finishIntro(true);
+        openSentinelGate();
+        return;
+      }
 
       if (e.key === 'Escape') {
         closeRevealModal();
-        el.adminAuthModal.hidden = true;
+        closeSentinelGate();
         return;
       }
-      if (typing) return;
+
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
       if (e.key === 'm' || e.key === 'M') {
         const playing = Noel.audio.toggleMusic();
@@ -628,14 +679,18 @@
       }
     });
 
-    // Live Store Subscription (syncs multi-tab draws & admin actions instantly)
     store.subscribe(() => {
       if (!isAnimating) syncView();
     });
 
-    // Boot!
+    // Boot Sequence
     updateCountdown();
     setInterval(updateCountdown, 1000);
     syncView();
+    runOpeningIntro();
+
+    if (isSentinelHash()) {
+      openSentinelGate();
+    }
   });
 })(window);

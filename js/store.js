@@ -1,12 +1,15 @@
 /* ==========================================================================
-   MAISON NOËL · Persistent Auth Ledger, Strict 1-Chance Engine & Analytics
+   MAISON NOËL · Stealth Owner Auth (SHA-256), 1-Draw Ledger & Live Telemetry
    ========================================================================== */
 
 (function (global) {
   const Noel = (global.Noel = global.Noel || {});
 
-  const DB_KEY = 'maison_noel_db_v2';
-  const SESSION_KEY = 'maison_noel_session_v2';
+  const DB_KEY = 'maison_noel_sentinel_db_v3';
+  const SESSION_KEY = 'maison_noel_sentinel_session_v3';
+
+  // Pre-hashed SHA-256 digest of owner key (zero plaintext secret in source!)
+  const DEFAULT_OWNER_KEY_HASH = '050a117c909727e448e3fc4add8fe09fc364a66f822222fb291a92bd61a50247';
 
   const TIERS = {
     SSR: {
@@ -14,7 +17,7 @@
       label: 'SSR · 圣夜奇迹',
       short: 'SSR',
       badgeClass: 'tier-ssr',
-      wheelBg: ['#6e4612', '#3f2506'],
+      wheelBg: ['#6d4512', '#3a2105'],
       accent: '#f7d179'
     },
     SR: {
@@ -22,7 +25,7 @@
       label: 'SR · 鎏金臻礼',
       short: 'SR',
       badgeClass: 'tier-sr',
-      wheelBg: ['#751627', '#450a16'],
+      wheelBg: ['#761527', '#420814'],
       accent: '#f2788b'
     },
     R: {
@@ -30,7 +33,7 @@
       label: 'R · 暖冬珍藏',
       short: 'R',
       badgeClass: 'tier-r',
-      wheelBg: ['#144c3c', '#0b2d24'],
+      wheelBg: ['#134a3a', '#092a21'],
       accent: '#6edbb8'
     },
     N: {
@@ -38,7 +41,7 @@
       label: 'N · 平安礼遇',
       short: 'N',
       badgeClass: 'tier-n',
-      wheelBg: ['#18354c', '#0e2030'],
+      wheelBg: ['#16344a', '#0c1e2d'],
       accent: '#98c7ea'
     }
   };
@@ -156,15 +159,35 @@
     return FORTUNES[Math.floor(Math.random() * FORTUNES.length)];
   }
 
+  // Pure SHA-256 hash using Web Crypto (with deterministic FNV-1a fallback on insecure contexts)
+  async function hashKey(secret) {
+    const normalized = `NOEL_SENTINEL::${String(secret || '').trim()}`;
+    if (global.crypto && global.crypto.subtle) {
+      const data = new TextEncoder().encode(normalized);
+      const buf = await global.crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(buf))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+    let h = 2166136261;
+    for (let i = 0; i < normalized.length; i++) {
+      h ^= normalized.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return 'fnv_' + (h >>> 0).toString(16);
+  }
+
   function createDefaultDB() {
     return {
-      adminPassword: 'noel2026',
+      ownerKeyHash: DEFAULT_OWNER_KEY_HASH,
       consumeStock: true,
       sfxEnabled: true,
-      poolName: 'MAISON NOËL · 圣夜典藏礼遇',
       prizes: deepClone(DEFAULT_PRIZES),
       users: {},
-      draws: []
+      draws: [],
+      events: [],
+      blockedAttempts: 0,
+      cardDownloads: 0
     };
   }
 
@@ -173,8 +196,12 @@
       this.db = this.loadDB();
       this.session = this.loadSession();
       this.listeners = [];
+      this.failedAdminTries = 0;
+      this.adminLockUntil = 0;
 
-      // Keep multi-tab state strictly synchronized so 1-draw-per-person cannot be bypassed
+      // Ensure default hashed owner key is initialized
+      this.readyPromise = this.ensureOwnerKeyHash();
+
       global.addEventListener('storage', (e) => {
         if (e.key === DB_KEY || e.key === SESSION_KEY) {
           this.db = this.loadDB();
@@ -182,6 +209,13 @@
           this.emit();
         }
       });
+    }
+
+    async ensureOwnerKeyHash() {
+      if (!this.db.ownerKeyHash) {
+        this.db.ownerKeyHash = DEFAULT_OWNER_KEY_HASH;
+        this.saveDB(false);
+      }
     }
 
     subscribe(fn) {
@@ -208,11 +242,11 @@
       }
     }
 
-    saveDB() {
+    saveDB(shouldEmit = true) {
       try {
         localStorage.setItem(DB_KEY, JSON.stringify(this.db));
       } catch (err) {}
-      this.emit();
+      if (shouldEmit) this.emit();
     }
 
     loadSession() {
@@ -233,12 +267,26 @@
       this.emit();
     }
 
-    // Guest login: creates or retrieves user keyed by normalized account ID
+    pushEvent(type, message, meta = {}) {
+      const now = Date.now();
+      this.db.events.unshift({
+        id: `ev_${now}_${Math.random().toString(36).slice(2, 6)}`,
+        type, // 'login' | 'draw' | 'rare' | 'blocked' | 'download' | 'admin'
+        message,
+        meta,
+        timestamp: now,
+        timeStr: formatTime(new Date(now))
+      });
+      if (this.db.events.length > 160) {
+        this.db.events.length = 160;
+      }
+    }
+
     loginGuest(displayName, rawAccount) {
       this.db = this.loadDB();
       const name = String(displayName || '').trim();
       const accountKey = normalizeAccount(rawAccount);
-      if (!name) return { ok: false, error: '请输入您的尊称或昵称' };
+      if (!name) return { ok: false, error: '请填写您的尊称或姓名' };
       if (accountKey.length < 2) return { ok: false, error: '请输入有效的手机号、工号或专属通行码（至少 2 位）' };
 
       const now = Date.now();
@@ -257,14 +305,16 @@
           lastLoginAt: now,
           lastLoginStr: nowStr,
           hasDrawn: false,
-          drawId: null
+          drawId: null,
+          blockedHits: 0
         };
         this.db.users[accountKey] = user;
+        this.pushEvent('login', `新贵宾「${name}」(${user.rawAccount}) 持请柬入场`, { account: accountKey });
       } else {
-        // Keep existing draw record strictly bound to this account
         user.displayName = name;
         user.lastLoginAt = now;
         user.lastLoginStr = nowStr;
+        this.pushEvent('login', `贵宾「${name}」(${user.rawAccount}) 重新进入殿堂${user.hasDrawn ? '（已用完抽奖机会）' : ''}`, { account: accountKey });
       }
 
       this.saveDB();
@@ -282,18 +332,50 @@
       return { ok: true, isNew, user, existingDraw };
     }
 
-    loginAdmin(password) {
+    async loginOwner(passphrase) {
+      await this.readyPromise;
       this.db = this.loadDB();
-      const input = String(password || '').trim();
-      if (input !== String(this.db.adminPassword || 'noel2026')) {
-        return { ok: false, error: '管理通行密钥不正确（默认密钥：noel2026）' };
+
+      const now = Date.now();
+      if (now < this.adminLockUntil) {
+        const waitSec = Math.ceil((this.adminLockUntil - now) / 1000);
+        return { ok: false, error: `密钥连续错误过多，请 ${waitSec} 秒后再试` };
       }
+
+      const candidateHash = await hashKey(passphrase);
+      if (candidateHash !== this.db.ownerKeyHash) {
+        this.failedAdminTries += 1;
+        this.db.blockedAttempts = (this.db.blockedAttempts || 0) + 1;
+        this.pushEvent('blocked', `拦截一次未授权的监控台鉴权尝试（第 ${this.failedAdminTries} 次失败）`);
+        if (this.failedAdminTries >= 5) {
+          this.adminLockUntil = Date.now() + 30000;
+          this.failedAdminTries = 0;
+        }
+        this.saveDB();
+        return { ok: false, error: '主理人专属密钥验证未通过' };
+      }
+
+      this.failedAdminTries = 0;
+      this.pushEvent('admin', '主理人已通过加密鉴权进入实时监控台');
+      this.saveDB();
       this.saveSession({
-        role: 'admin',
-        account: 'admin',
-        displayName: '圣夜殿堂主理人',
-        loginAt: Date.now()
+        role: 'owner',
+        account: 'owner',
+        displayName: '殿堂主理人',
+        loginAt: now
       });
+      return { ok: true };
+    }
+
+    async rotateOwnerKey(newSecret) {
+      const trimmed = String(newSecret || '').trim();
+      if (trimmed.length < 6) {
+        return { ok: false, error: '新主理人密钥至少需 6 位字符' };
+      }
+      this.db = this.loadDB();
+      this.db.ownerKeyHash = await hashKey(trimmed);
+      this.pushEvent('admin', '主理人已轮换并更新 SHA-256 加密密钥');
+      this.saveDB();
       return { ok: true };
     }
 
@@ -321,25 +403,35 @@
       });
     }
 
-    // Strict atomic 1-chance-per-person draw execution
+    recordCardDownload(record) {
+      this.db = this.loadDB();
+      this.db.cardDownloads = (this.db.cardDownloads || 0) + 1;
+      this.pushEvent('download', `贵宾「${record.displayName}」下载了「${record.prizeName}」鎏金凭证 (${record.serial})`);
+      this.saveDB();
+    }
+
+    // Strict atomic 1-chance-per-person draw execution + anti-cheat telemetry
     executeDrawForCurrentUser(mode = 'wheel') {
-      // Refresh from localStorage first to stop cross-tab double draw
       this.db = this.loadDB();
       if (!this.session || this.session.role !== 'guest') {
-        return { ok: false, reason: 'NOT_LOGGED_IN', error: '请先使用宾客通行码登录' };
+        return { ok: false, reason: 'NOT_LOGGED_IN', error: '请先凭请柬通行码登录' };
       }
 
       const user = this.db.users[this.session.account];
       if (!user) {
-        return { ok: false, reason: 'USER_MISSING', error: '账号信息已失效，请重新登录' };
+        return { ok: false, reason: 'USER_MISSING', error: '账号会话已过期，请重新登录' };
       }
 
       if (user.hasDrawn) {
+        user.blockedHits = (user.blockedHits || 0) + 1;
+        this.db.blockedAttempts = (this.db.blockedAttempts || 0) + 1;
+        this.pushEvent('blocked', `拦截重复抽奖尝试：贵宾「${user.displayName}」(${user.rawAccount}) 已用完 1 次资格`, { account: user.account });
+        this.saveDB();
         const existingDraw = this.getUserDraw(user.account);
         return {
           ok: false,
           reason: 'ALREADY_DRAWN',
-          error: '您已使用过本次圣诞专属抽奖机会，每人仅限抽取一次',
+          error: '您已使用过本次圣夜专属抽奖机会，每人严格限抽一次',
           existingDraw
         };
       }
@@ -349,13 +441,11 @@
         return {
           ok: false,
           reason: 'OUT_OF_STOCK',
-          error: '奖池所有库存已全部发完，请联系活动管理员补充库存'
+          error: '奖池所有典藏礼遇已全部派发完毕'
         };
       }
 
-      // Snapshot eligible prizes for wheel alignment before stock mutates
       const wheelSnapshot = deepClone(eligible);
-
       const totalWeight = eligible.reduce((s, p) => s + Math.max(0, Number(p.weight) || 0), 0);
       let roll = Math.random() * totalWeight;
       let chosen = eligible[eligible.length - 1];
@@ -367,7 +457,6 @@
         }
       }
 
-      // Commit stock deduction and user lock immediately
       if (this.db.consumeStock && chosen.stock > 0) {
         chosen.stock -= 1;
       }
@@ -395,12 +484,20 @@
       user.drawId = record.id;
       user.drawnAt = now;
       this.db.draws.unshift(record);
+
+      const evType = (chosen.tier === 'SSR' || chosen.tier === 'SR') ? 'rare' : 'draw';
+      const modeName = mode === 'giftbox' ? '丝绒秘匣' : '鎏金星盘';
+      this.pushEvent(
+        evType,
+        `贵宾「${user.displayName}」通过${modeName}抽中 [${chosen.tier}] ${chosen.name} (${serial})`,
+        { account: user.account, tier: chosen.tier }
+      );
       this.saveDB();
 
       return { ok: true, chosen, record, wheelSnapshot };
     }
 
-    // Admin Operations
+    // Owner Console Operations
     resetUserChance(account) {
       this.db = this.loadDB();
       const user = this.db.users[account];
@@ -409,7 +506,6 @@
         const oldIdx = this.db.draws.findIndex((d) => d.id === user.drawId);
         if (oldIdx !== -1) {
           const oldDraw = this.db.draws[oldIdx];
-          // Restore finite stock if stock consumption is enabled
           const prize = this.db.prizes.find((p) => p.id === oldDraw.prizeId);
           if (prize && prize.stock >= 0 && prize.maxStock > 0 && prize.stock < prize.maxStock) {
             prize.stock += 1;
@@ -420,6 +516,7 @@
       user.hasDrawn = false;
       user.drawId = null;
       delete user.drawnAt;
+      this.pushEvent('admin', `主理人为贵宾「${user.displayName}」重赋 1 次抽奖资格`);
       this.saveDB();
       return true;
     }
@@ -432,11 +529,12 @@
         this.db.draws = this.db.draws.filter((d) => d.id !== user.drawId);
       }
       delete this.db.users[account];
+      this.pushEvent('admin', `主理人移除了贵宾「${user.displayName}」的档案`);
       this.saveDB();
       return true;
     }
 
-    updateSettings({ prizes, consumeStock, adminPassword, poolName }) {
+    updateSettings({ prizes, consumeStock }) {
       this.db = this.loadDB();
       if (Array.isArray(prizes) && prizes.length >= 2) {
         this.db.prizes = deepClone(prizes);
@@ -444,12 +542,7 @@
       if (typeof consumeStock === 'boolean') {
         this.db.consumeStock = consumeStock;
       }
-      if (typeof adminPassword === 'string' && adminPassword.trim().length >= 4) {
-        this.db.adminPassword = adminPassword.trim();
-      }
-      if (typeof poolName === 'string' && poolName.trim()) {
-        this.db.poolName = poolName.trim();
-      }
+      this.pushEvent('admin', '主理人更新了奖池权重与库存配置');
       this.saveDB();
     }
 
@@ -458,6 +551,7 @@
       this.db.prizes.forEach((p) => {
         if (p.maxStock > 0) p.stock = p.maxStock;
       });
+      this.pushEvent('admin', '主理人一键补满了所有有限奖品库存');
       this.saveDB();
     }
 
@@ -465,22 +559,26 @@
       this.db = this.loadDB();
       this.db.users = {};
       this.db.draws = [];
+      this.db.events = [];
+      this.db.blockedAttempts = 0;
+      this.db.cardDownloads = 0;
       this.db.prizes.forEach((p) => {
         if (p.maxStock > 0) p.stock = p.maxStock;
       });
+      this.pushEvent('admin', '主理人已清空全部监控档案并重置奖池库存');
       this.saveDB();
     }
 
-    // Seed realistic Christmas Eve party demo records so host can preview charts instantly
     seedDemoAnalyticsData() {
       this.db = this.loadDB();
       const sampleGuests = [
-        ['林星河', 'NOEL-1001'], ['苏晚晴', 'NOEL-1002'], ['陈屿白', 'NOEL-1003'],
-        ['温知夏', 'NOEL-1004'], ['陆景明', 'NOEL-1005'], ['沈清欢', 'NOEL-1006'],
-        ['顾时安', 'NOEL-1007'], ['周子瑜', 'NOEL-1008'], ['许嘉言', 'NOEL-1009'],
-        ['宋南乔', 'NOEL-1010'], ['江逾白', 'NOEL-1011'], ['夏听风', 'NOEL-1012'],
-        ['程知远', 'NOEL-1013'], ['白露晞', 'NOEL-1014'], ['叶清弦', 'NOEL-1015'],
-        ['唐颂年', 'NOEL-1016'], ['秦岁安', 'NOEL-1017'], ['贺星澜', 'NOEL-1018']
+        ['林星河', 'VIP-1001'], ['苏晚晴', 'VIP-1002'], ['陈屿白', 'VIP-1003'],
+        ['温知夏', 'VIP-1004'], ['陆景明', 'VIP-1005'], ['沈清欢', 'VIP-1006'],
+        ['顾时安', 'VIP-1007'], ['周子瑜', 'VIP-1008'], ['许嘉言', 'VIP-1009'],
+        ['宋南乔', 'VIP-1010'], ['江逾白', 'VIP-1011'], ['夏听风', 'VIP-1012'],
+        ['程知远', 'VIP-1013'], ['白露晞', 'VIP-1014'], ['叶清弦', 'VIP-1015'],
+        ['唐颂年', 'VIP-1016'], ['秦岁安', 'VIP-1017'], ['贺星澜', 'VIP-1018'],
+        ['谢知意', 'VIP-1019'], ['傅斯年', 'VIP-1020']
       ];
 
       const now = Date.now();
@@ -488,9 +586,9 @@
       sampleGuests.forEach(([name, code], idx) => {
         const key = normalizeAccount(code);
         if (this.db.users[key]) return;
-        const ts = now - (sampleGuests.length - idx) * 14 * 60 * 1000 - Math.floor(Math.random() * 4 * 60 * 1000);
+        const ts = now - (sampleGuests.length - idx) * 19 * 60 * 1000 - Math.floor(Math.random() * 6 * 60 * 1000);
         const loginStr = formatTime(new Date(ts));
-        const willDraw = idx < 15; // Leave 3 guests as logged-in but pending draw!
+        const willDraw = idx < 17;
 
         const user = {
           account: key,
@@ -501,7 +599,8 @@
           lastLoginAt: ts,
           lastLoginStr: loginStr,
           hasDrawn: false,
-          drawId: null
+          drawId: null,
+          blockedHits: idx === 2 || idx === 7 ? 1 : 0
         };
         this.db.users[key] = user;
         added++;
@@ -518,7 +617,7 @@
           }
           if (this.db.consumeStock && chosen.stock > 0) chosen.stock -= 1;
 
-          const drawTs = ts + 45 * 1000;
+          const drawTs = ts + 52 * 1000;
           const serial = `#NOEL-${String(this.db.draws.length + 1).padStart(4, '0')}`;
           const rec = {
             id: `draw_${drawTs}_${idx}`,
@@ -540,24 +639,50 @@
           user.drawId = rec.id;
           user.drawnAt = drawTs;
           this.db.draws.unshift(rec);
+
+          this.db.events.push({
+            id: `ev_demo_${idx}`,
+            type: (chosen.tier === 'SSR' || chosen.tier === 'SR') ? 'rare' : 'draw',
+            message: `贵宾「${name}」抽中 [${chosen.tier}] ${chosen.name} (${serial})`,
+            meta: { account: key, tier: chosen.tier },
+            timestamp: drawTs,
+            timeStr: rec.timeStr
+          });
+
+          if (user.blockedHits > 0) {
+            this.db.blockedAttempts += 1;
+            this.db.events.push({
+              id: `ev_blk_${idx}`,
+              type: 'blocked',
+              message: `拦截重复抽奖尝试：贵宾「${name}」(${code}) 已使用完 1 次资格`,
+              meta: { account: key },
+              timestamp: drawTs + 120000,
+              timeStr: formatTime(new Date(drawTs + 120000))
+            });
+          }
         }
       });
 
       this.db.draws.sort((a, b) => b.timestamp - a.timestamp);
+      this.db.events.sort((a, b) => b.timestamp - a.timestamp);
       this.saveDB();
       return added;
     }
 
     exportBackupJson() {
+      // Never export ownerKeyHash accidentally if not needed, or keep full backup cleanly
       return JSON.stringify(this.db, null, 2);
     }
 
     importBackupJson(rawText) {
       const parsed = JSON.parse(rawText);
       if (!parsed || !Array.isArray(parsed.prizes) || typeof parsed.users !== 'object' || !Array.isArray(parsed.draws)) {
-        throw new Error('无效的备份文件格式');
+        throw new Error('备份文件格式不正确');
       }
+      const currentHash = this.db.ownerKeyHash;
       this.db = Object.assign(createDefaultDB(), parsed);
+      if (!this.db.ownerKeyHash) this.db.ownerKeyHash = currentHash;
+      this.pushEvent('admin', '主理人成功导入历史 JSON 监控数据备份');
       this.saveDB();
     }
 
@@ -571,9 +696,13 @@
 
       const tierCounts = { SSR: 0, SR: 0, R: 0, N: 0 };
       const prizeWinMap = {};
+      const modeCounts = { wheel: 0, giftbox: 0 };
+
       draws.forEach((d) => {
         if (tierCounts[d.tier] !== undefined) tierCounts[d.tier] += 1;
         prizeWinMap[d.prizeId] = (prizeWinMap[d.prizeId] || 0) + 1;
+        if (d.mode === 'giftbox') modeCounts.giftbox += 1;
+        else modeCounts.wheel += 1;
       });
 
       const totalWeight = this.db.prizes.reduce((s, p) => s + Math.max(0, Number(p.weight) || 0), 0);
@@ -581,15 +710,11 @@
         const wonCount = prizeWinMap[p.id] || 0;
         const theoreticalPct = totalWeight > 0 ? (Math.max(0, Number(p.weight) || 0) / totalWeight) * 100 : 0;
         const actualPct = draws.length > 0 ? (wonCount / draws.length) * 100 : 0;
-        return {
-          ...p,
-          wonCount,
-          theoreticalPct,
-          actualPct
-        };
+        const lowStock = this.db.consumeStock && p.stock >= 0 && p.stock <= 1;
+        return { ...p, wonCount, theoreticalPct, actualPct, lowStock };
       });
 
-      // Hourly buckets (last 8 hours leading up to current hour)
+      // Last 8 hourly buckets for smooth SVG spline curve
       const now = new Date();
       const hourlyBuckets = [];
       for (let i = 7; i >= 0; i--) {
@@ -607,9 +732,8 @@
         if (bucketMap[key]) bucketMap[key].count += 1;
       });
 
-      // Remaining stock summary
-      const hasUnlimited = this.db.prizes.some((p) => p.stock < 0);
       const finiteRemaining = this.db.prizes.reduce((s, p) => s + (p.stock > 0 ? p.stock : 0), 0);
+      const lowStockAlerts = prizeStats.filter((p) => p.lowStock);
 
       return {
         totalUsers,
@@ -618,13 +742,17 @@
         participationRate,
         totalDraws: draws.length,
         highTierHits: tierCounts.SSR + tierCounts.SR,
+        blockedAttempts: this.db.blockedAttempts || 0,
+        cardDownloads: this.db.cardDownloads || 0,
         tierCounts,
+        modeCounts,
         prizeStats,
         hourlyBuckets,
         usersList,
         draws,
-        hasUnlimited,
-        finiteRemaining
+        events: this.db.events || [],
+        finiteRemaining,
+        lowStockAlerts
       };
     }
   }
