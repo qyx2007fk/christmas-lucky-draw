@@ -1,7 +1,7 @@
 /* ==========================================================================
    Noël · 圣诞奇遇 — Real-Time Supabase Cloud Sync, Silent IP/Geo Guard
    & Atomic 50-Prize Pool
-   MYSTERY (1), SSR ¥30 (1), SR ¥0.91 (3), R ¥0.08 (5), N 滚木 (40)
+   MYSTERY (1), SSR ¥30 (1), SR ¥0.91 (11), R ¥0.08 (17), N 滚木 (20)
    ========================================================================== */
 
 (function (global) {
@@ -84,7 +84,7 @@
   ];
 
   // Exact 50-Prize Finite Christmas Pool:
-  // MYSTERY: 1, SSR (¥30): 1, SR (¥0.91): 3, R (¥0.08): 5, N (滚木): 40
+  // MYSTERY: 1, SSR (¥30): 1, SR (¥0.91): 11, R (¥0.08): 17, N (滚木): 20
   const DEFAULT_PRIZES = [
     {
       id: 'mystery_1',
@@ -121,11 +121,11 @@
       tier: 'SR',
       kind: 'redpacket',
       amount: 0.91,
-      weight: 3,
-      stock: 3,
-      maxStock: 3,
+      weight: 11,
+      stock: 11,
+      maxStock: 11,
       image: './assets/gift-box-red.jpg',
-      desc: '限量 3 份 · 冬日暖心圣诞红包，已自动存入个人卡包',
+      desc: '限量 11 份 · 冬日暖心圣诞红包，已自动存入个人卡包',
       claimNote: '请凭此卡包凭证截图，向我本人联系领取 ¥0.91 圣诞红包'
     },
     {
@@ -135,11 +135,11 @@
       tier: 'R',
       kind: 'redpacket',
       amount: 0.08,
-      weight: 5,
-      stock: 5,
-      maxStock: 5,
+      weight: 17,
+      stock: 17,
+      maxStock: 17,
       image: './assets/gift-box-emerald.jpg',
-      desc: '限量 5 份 · 初雪幸运小红包，已自动存入个人卡包',
+      desc: '限量 17 份 · 初雪幸运小红包，已自动存入个人卡包',
       claimNote: '请凭此卡包凭证截图，向我本人联系领取 ¥0.08 圣诞红包'
     },
     {
@@ -149,11 +149,11 @@
       tier: 'N',
       kind: 'log',
       amount: 0,
-      weight: 40,
-      stock: 40,
-      maxStock: 40,
+      weight: 20,
+      stock: 20,
+      maxStock: 20,
       image: './assets/prize-log.svg',
-      desc: '限量 40 份 · 一根戴着圣诞帽滚过雪地的松木，喜提非酋认证',
+      desc: '限量 20 份 · 一根戴着圣诞帽滚过雪地的松木，喜提非酋认证',
       claimNote: '平安夜非酋纪念认证 · 愿来年欧气爆棚！'
     }
   ];
