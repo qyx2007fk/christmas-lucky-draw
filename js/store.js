@@ -783,7 +783,14 @@
 
     restoreAllStock() {
       this.db = this.loadDB();
-      this.db.prizes.forEach((p) => { if (p.maxStock > 0) p.stock = p.maxStock; });
+      this.db.prizes.forEach((p) => {
+        const def = DEFAULT_PRIZES.find((d) => d.id === p.id);
+        const target = p.maxStock > 0 ? p.maxStock : (def ? def.maxStock : p.stock);
+        if (target > 0) {
+          p.maxStock = target;
+          p.stock = target;
+        }
+      });
       this.pushEvent('admin', '主理人补满了全部 50 份奖品库存');
       this.saveDB();
     }
@@ -798,7 +805,14 @@
       this.db.blockedAttempts = 0;
       this.db.ipBlockedAttempts = 0;
       this.db.cardDownloads = 0;
-      this.db.prizes.forEach((p) => { if (p.maxStock > 0) p.stock = p.maxStock; });
+      this.db.prizes.forEach((p) => {
+        const def = DEFAULT_PRIZES.find((d) => d.id === p.id);
+        const target = p.maxStock > 0 ? p.maxStock : (def ? def.maxStock : p.stock);
+        if (target > 0) {
+          p.maxStock = target;
+          p.stock = target;
+        }
+      });
       this.pushEvent('admin', '主理人已清空全部监控档案并恢复 50 份库存');
       this.saveDB();
     }

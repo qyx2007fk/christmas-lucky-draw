@@ -404,7 +404,7 @@
             else if (f === 'stock') {
               const v = parseInt(inp.value, 10);
               this.draftPrizes[idx].stock = isNaN(v) ? -1 : v;
-              this.draftPrizes[idx].maxStock = this.draftPrizes[idx].stock;
+              if (!isNaN(v) && v > 0) this.draftPrizes[idx].maxStock = v;
             } else {
               this.draftPrizes[idx][f] = inp.value;
             }
