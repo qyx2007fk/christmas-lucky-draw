@@ -232,6 +232,84 @@
       });
     }
 
+    // Genshin-style Wish Cinema Audio: Act 1 Cosmic Warp + Harp Glissando
+    playWishWarpStart() {
+      if (!this.sfxEnabled) return;
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      // Deep warm cosmic sub-swell
+      const sub = ctx.createOscillator();
+      const subGain = ctx.createGain();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(92, now);
+      sub.frequency.exponentialRampToValueAtTime(165, now + 1.5);
+      subGain.gain.setValueAtTime(0.001, now);
+      subGain.gain.linearRampToValueAtTime(0.24, now + 0.9);
+      subGain.gain.exponentialRampToValueAtTime(0.001, now + 1.9);
+      sub.connect(subGain);
+      subGain.connect(this.sfxGain);
+      sub.start(now);
+      sub.stop(now + 1.95);
+
+      // Rising starlight harp sweep
+      const arp = [60, 64, 67, 71, 72, 76, 79, 83, 84];
+      arp.forEach((m, i) => {
+        this.playCelestaNote(this.midiToFreq(m), now + i * 0.11, 0.75, 0.2, this.sfxGain);
+      });
+    }
+
+    // Act 2 Mid-Flight Rarity Ignition Sound (The iconic "Blue -> Gold/Purple!" moment!)
+    playWishIgnition(tierCode) {
+      if (!this.sfxEnabled) return;
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      if (tierCode === 'SSR') {
+        // Dramatic shimmering golden crescendo chord + high bells!
+        const notes = [62, 69, 74, 78, 81, 86, 90, 93];
+        notes.forEach((m, i) => {
+          this.playCelestaNote(this.midiToFreq(m), now + i * 0.045, 1.35, 0.3, this.sfxGain);
+        });
+        this.playSleighBells(1.0);
+      } else if (tierCode === 'SR') {
+        const notes = [64, 68, 71, 76, 80, 83];
+        notes.forEach((m, i) => {
+          this.playCelestaNote(this.midiToFreq(m), now + i * 0.055, 1.0, 0.26, this.sfxGain);
+        });
+      } else {
+        const notes = [67, 72, 76, 79];
+        notes.forEach((m, i) => {
+          this.playCelestaNote(this.midiToFreq(m), now + i * 0.06, 0.7, 0.22, this.sfxGain);
+        });
+      }
+    }
+
+    // Act 3 Supernova Impact Boom + Choir Bloom
+    playWishImpact(tierCode) {
+      if (!this.sfxEnabled) return;
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      // Soft cinematic bass drop
+      const boom = ctx.createOscillator();
+      const boomG = ctx.createGain();
+      boom.type = 'sine';
+      boom.frequency.setValueAtTime(150, now);
+      boom.frequency.exponentialRampToValueAtTime(38, now + 0.55);
+      boomG.gain.setValueAtTime(0.38, now);
+      boomG.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+      boom.connect(boomG);
+      boomG.connect(this.sfxGain);
+      boom.start(now);
+      boom.stop(now + 0.7);
+
+      this.playWinFanfare(tierCode);
+    }
+
     // Tiered celebration fanfare
     playWinFanfare(tierCode) {
       if (!this.sfxEnabled) return;

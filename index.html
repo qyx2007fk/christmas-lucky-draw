@@ -131,8 +131,8 @@
           </button>
 
           <div class="editorial-promise">
-            <span>✦ 一人一码 · 严格限抽 1 次</span>
-            <span>✦ 启封即颁 1080P 鎏金典藏凭证</span>
+            <span>✦ 真实 IP 与账号双重核验 · 同一 IP 严格限抽 1 次</span>
+            <span>✦ 原神级圣夜流星祈愿演出 · 颁赠 1080P 鎏金凭证</span>
           </div>
         </form>
       </div>
@@ -192,17 +192,51 @@
       <section class="sanctuary-hero" aria-label="圣夜抽奖主舞台">
         <div class="sanctuary-header">
           <div class="sanctuary-kicker" id="hallCountdownLine">平安夜奇迹时刻 · 尊享唯一一次启封</div>
-          <h1 class="sanctuary-title">星盘流转 · 启封你的圣诞奇迹</h1>
+          <h1 class="sanctuary-title">星穹祈愿 · 召唤你的圣夜流星</h1>
 
           <div class="editorial-mode-switch" role="tablist" aria-label="仪式模式">
-            <button type="button" class="mode-link active" id="tabWheel" role="tab" aria-selected="true">鎏金星盘</button>
+            <button type="button" class="mode-link active" id="tabWish" role="tab" aria-selected="true">星穹流星祈愿</button>
+            <span class="mode-divider" aria-hidden="true">✦</span>
+            <button type="button" class="mode-link" id="tabWheel" role="tab" aria-selected="false">鎏金星盘</button>
             <span class="mode-divider" aria-hidden="true">✦</span>
             <button type="button" class="mode-link" id="tabGiftbox" role="tab" aria-selected="false">丝绒秘匣</button>
           </div>
         </div>
 
-        <!-- Mode A: Floating Celestial Wheel with Counter-Rotating Astrolabe Rings -->
-        <div class="sanctuary-panel active" id="panelWheel" role="tabpanel" aria-labelledby="tabWheel">
+        <!-- Mode A (Default): Genshin-Style Celestial Wish Altar -->
+        <div class="sanctuary-panel active" id="panelWish" role="tabpanel" aria-labelledby="tabWish">
+          <div class="wish-altar-stage" id="wishAltarStage">
+            <div class="volumetric-aura wish-aura" aria-hidden="true"></div>
+            <svg class="stage-astro stage-astro-cw" viewBox="0 0 640 640" aria-hidden="true">
+              <circle cx="320" cy="320" r="298" fill="none" stroke="rgba(244,214,140,0.42)" stroke-width="1" stroke-dasharray="3 9"/>
+              <circle cx="320" cy="320" r="268" fill="none" stroke="rgba(244,214,140,0.22)" stroke-width="1"/>
+              <path d="M320 12 L326 30 L314 30 Z" fill="#fff2c2"/>
+              <path d="M320 628 L326 610 L314 610 Z" fill="#fff2c2"/>
+              <path d="M12 320 L30 326 L30 314 Z" fill="#fff2c2"/>
+              <path d="M628 320 L610 326 L610 314 Z" fill="#fff2c2"/>
+            </svg>
+            <svg class="stage-astro stage-astro-ccw" viewBox="0 0 560 560" aria-hidden="true">
+              <circle cx="280" cy="280" r="228" fill="none" stroke="rgba(126,214,255,0.34)" stroke-width="1.2" stroke-dasharray="18 12"/>
+              <polygon points="280,58 472,390 88,390" fill="none" stroke="rgba(244,214,140,0.18)" stroke-width="1"/>
+              <polygon points="280,502 472,170 88,170" fill="none" stroke="rgba(244,214,140,0.18)" stroke-width="1"/>
+            </svg>
+            <button type="button" class="wish-core-orb" id="wishCoreBtn" aria-label="触发圣夜流星祈愿">
+              <div class="wish-core-glow" aria-hidden="true"></div>
+              <img src="./assets/prize-ssr.jpg" alt="圣夜祈愿星核" class="wish-core-img" />
+              <div class="wish-core-overlay">
+                <span class="wish-core-star">✦</span>
+                <span class="wish-core-label" id="wishCoreLabel">点击祈愿</span>
+                <span class="wish-core-en">STARLIGHT WISH</span>
+              </div>
+            </button>
+            <div class="wish-altar-caption">
+              <span>蓝芒星落 · 紫红进阶 · <strong>金光超新星降临 SSR</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode B: Floating Celestial Wheel with Counter-Rotating Astrolabe Rings -->
+        <div class="sanctuary-panel" id="panelWheel" role="tabpanel" aria-labelledby="tabWheel">
           <div class="celestial-wheel-stage" id="celestialWheelStage">
             <div class="volumetric-aura" aria-hidden="true"></div>
             <svg class="stage-astro stage-astro-cw" viewBox="0 0 640 640" aria-hidden="true">
@@ -233,14 +267,28 @@
           <div class="vault-grid" id="giftboxGrid" aria-label="圣夜丝绒秘匣"></div>
         </div>
 
-        <!-- Single-Chance Action CTA OR Claimed Trophy Ribbon -->
+        <!-- Single-Chance Action CTA OR IP-Lock Alert OR Claimed Trophy Ribbon -->
         <div class="sanctuary-cta-area">
           <div class="cta-ready-box" id="ctaReadyBox">
             <button type="button" class="btn-liquid-gold btn-liquid-lg" id="btnDrawPrimary">
               <span class="liquid-glint" aria-hidden="true"></span>
-              <span>✦ 开启我的圣诞奇迹 ✦</span>
+              <span>✦ 圣夜祈愿 · 召唤流星 ✦</span>
             </button>
-            <p class="cta-caption">当前通行码尊享唯一一次启封资格</p>
+            <p class="cta-caption" id="ctaIpStatusCaption">真实 IP 与账号双重核验已就绪 · 同一 IP 严格限抽 1 次</p>
+          </div>
+
+          <div class="ip-blocked-ribbon" id="ctaIpBlockedBox" hidden>
+            <div class="ip-shield-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff96a6" stroke-width="1.8">
+                <path d="M12 2L4 5v6c0 5.5 3.4 10.6 8 12 4.6-1.4 8-6.5 8-12V5l-8-3z"/>
+                <line x1="9" y1="9" x2="15" y2="15"/>
+                <line x1="15" y1="9" x2="9" y2="15"/>
+              </svg>
+            </div>
+            <div class="claimed-copy">
+              <div class="ip-blocked-title">同 IP 防多号保护已触发 · 无法重复参与</div>
+              <div class="ip-blocked-desc" id="ipBlockedReasonText">检测到当前网络 IP 已由其他账号完成过本次圣诞祈愿，同一 IP 严格仅限抽取 1 次。</div>
+            </div>
           </div>
 
           <div class="claimed-ribbon" id="ctaClaimedBox" hidden>
@@ -288,11 +336,11 @@
       <div class="sentinel-brand">
         <div class="live-radar-badge">
           <span class="radar-ping"></span>
-          <span>LIVE MONITOR</span>
+          <span id="sentinelCloudBadge">LOCAL + IP GUARD</span>
         </div>
         <div>
           <div class="nav-en">NOËL SENTINEL · OWNER EXCLUSIVE</div>
-          <div class="nav-cn">圣夜实时数据监控台</div>
+          <div class="nav-cn">圣夜实时数据与 IP 监控台</div>
         </div>
       </div>
 
@@ -390,6 +438,7 @@
               <thead>
                 <tr>
                   <th>贵宾与通行账号</th>
+                  <th>真实 IP 与归属地</th>
                   <th>资格状态</th>
                   <th>所获圣夜礼遇</th>
                   <th>凭证编号</th>
@@ -413,6 +462,15 @@
           <div class="admin-sys-grid">
             <label class="toggle-row">
               <span>
+                <strong>开启同 IP 严格限抽 1 次防多号保护</strong>
+                <small>结合公网 IP 哈希与硬件设备指纹，自动拦截同 IP 换小号重抽</small>
+              </span>
+              <input type="checkbox" id="adminToggleIpLock" checked />
+              <span class="toggle-switch"></span>
+            </label>
+
+            <label class="toggle-row">
+              <span>
                 <strong>抽中后自动扣减有限珍品库存</strong>
                 <small>开启后库存归零自动下架，防止物理礼遇超发</small>
               </span>
@@ -420,10 +478,21 @@
               <span class="toggle-switch"></span>
             </label>
 
-            <div class="key-rotate-box">
-              <input type="password" id="newOwnerKeyInput" class="lux-input-sm" placeholder="输入新主理人密钥（至少 6 位）" maxlength="32" />
+            <div class="key-rotate-box" style="grid-column: 1 / -1;">
+              <input type="password" id="newOwnerKeyInput" class="lux-input-sm" placeholder="输入新主理人加密密钥（至少 6 位，SHA-256 保护）" maxlength="32" />
               <button type="button" class="orb-btn orb-btn-gold" id="btnRotateOwnerKey">更换加密密钥</button>
             </div>
+          </div>
+
+          <div class="panel-head-row" style="margin-top: 22px;">
+            <h3>Supabase 云端跨设备实时同步（可选）</h3>
+            <span>在 Supabase SQL Editor 执行仓库内的 supabase-schema.sql 后填入即可开启全网跨手机同步与服务端 IP 锁</span>
+          </div>
+          <div class="supabase-config-grid">
+            <input type="url" id="supabaseUrlInput" class="lux-input-sm" placeholder="Supabase Project URL (例如 https://xxxx.supabase.co)" />
+            <input type="password" id="supabaseKeyInput" class="lux-input-sm" placeholder="Supabase Publishable / Anon Key" />
+            <button type="button" class="orb-btn orb-btn-gold" id="btnSaveSupabase">测试并连接云端</button>
+            <button type="button" class="orb-btn" id="btnSyncSupabaseNow">拉取云端数据</button>
           </div>
 
           <div class="panel-head-row" style="margin-top: 22px;">
@@ -438,6 +507,12 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- Fullscreen Genshin-Style Wish Meteor Cutscene Overlay -->
+  <div class="wish-cinema-overlay" id="wishCinemaOverlay" hidden>
+    <canvas id="wishCinemaCanvas" class="wish-cinema-canvas"></canvas>
+    <button type="button" class="wish-skip-btn" id="btnSkipWish">跳过祈愿 ⏭</button>
   </div>
 
   <!-- Foreground Celebration Canvas (Shockwaves, Launching Fireworks & Gold Confetti) -->
@@ -518,9 +593,11 @@
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
   <!-- Scripts -->
+  <script src="./js/ip-guard.js" defer></script>
   <script src="./js/store.js" defer></script>
   <script src="./js/audio.js" defer></script>
   <script src="./js/atmosphere.js" defer></script>
+  <script src="./js/wish-cinema.js" defer></script>
   <script src="./js/wheel.js" defer></script>
   <script src="./js/giftbox.js" defer></script>
   <script src="./js/card-export.js" defer></script>

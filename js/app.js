@@ -1,6 +1,7 @@
 /* ==========================================================================
    MAISON NOËL · Application Controller
-   Cinematic Curtain Intro, Frameless Draw Hall, 3D Lookbook & Stealth Sentinel
+   Cinematic Intro, Genshin Wish Meteor Cutscene, Same-IP Anti-Multi-Account Guard
+   & Stealth Owner Sentinel Console
    ========================================================================== */
 
 (function (global) {
@@ -8,12 +9,10 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     const store = Noel.store;
-    let currentMode = 'wheel';
+    let currentMode = 'wish'; // Default: 'wish' (Genshin-style meteor wish!) | 'wheel' | 'giftbox'
     let isAnimating = false;
     let activeRevealRecord = null;
     let lastGuestSessionBackup = null;
-
-    // Secret Owner Trigger State (5 rapid clicks on North Star)
     let starClickTimes = [];
 
     const el = {
@@ -43,10 +42,16 @@
       btnSwitchAccount: document.getElementById('btnSwitchAccount'),
 
       hallCountdownLine: document.getElementById('hallCountdownLine'),
+      tabWish: document.getElementById('tabWish'),
       tabWheel: document.getElementById('tabWheel'),
       tabGiftbox: document.getElementById('tabGiftbox'),
+      panelWish: document.getElementById('panelWish'),
       panelWheel: document.getElementById('panelWheel'),
       panelGiftbox: document.getElementById('panelGiftbox'),
+
+      wishAltarStage: document.getElementById('wishAltarStage'),
+      wishCoreBtn: document.getElementById('wishCoreBtn'),
+      wishCoreLabel: document.getElementById('wishCoreLabel'),
       celestialWheelStage: document.getElementById('celestialWheelStage'),
       wheelCanvas: document.getElementById('wheelCanvas'),
       wheelCenterBtn: document.getElementById('wheelCenterBtn'),
@@ -56,6 +61,9 @@
 
       ctaReadyBox: document.getElementById('ctaReadyBox'),
       btnDrawPrimary: document.getElementById('btnDrawPrimary'),
+      ctaIpStatusCaption: document.getElementById('ctaIpStatusCaption'),
+      ctaIpBlockedBox: document.getElementById('ctaIpBlockedBox'),
+      ipBlockedReasonText: document.getElementById('ipBlockedReasonText'),
       ctaClaimedBox: document.getElementById('ctaClaimedBox'),
       claimedPrizeThumb: document.getElementById('claimedPrizeThumb'),
       claimedTierBadge: document.getElementById('claimedTierBadge'),
@@ -69,6 +77,10 @@
 
       btnBackToHall: document.getElementById('btnBackToHall'),
       btnAdminLogout: document.getElementById('btnAdminLogout'),
+
+      wishCinemaOverlay: document.getElementById('wishCinemaOverlay'),
+      wishCinemaCanvas: document.getElementById('wishCinemaCanvas'),
+      btnSkipWish: document.getElementById('btnSkipWish'),
 
       revealModal: document.getElementById('revealModal'),
       btnCloseReveal: document.getElementById('btnCloseReveal'),
@@ -99,6 +111,11 @@
       document.getElementById('celebrationCanvas'),
       el.palaceImg
     );
+    const wishCinema = new Noel.WishCinemaEngine(
+      el.wishCinemaOverlay,
+      el.wishCinemaCanvas,
+      el.btnSkipWish
+    );
     const wheel = new Noel.GildedWheel(el.wheelCanvas);
     const giftWall = new Noel.GiftBoxWall(el.giftboxGrid, (slotIdx) => {
       if (isAnimating) return;
@@ -110,8 +127,13 @@
 
     Noel.audio.setSfxEnabled(store.db.sfxEnabled !== false);
 
+    // Refresh IP banner as soon as public IP resolves
+    Noel.ipGuard.ensureReady().then(() => {
+      if (!isAnimating) syncView();
+    });
+
     // -----------------------------------------------------------------------
-    // 1. Cinematic Opening Curtain Animation Sequence
+    // 1. Cinematic Opening Curtain Sequence
     // -----------------------------------------------------------------------
     let introFinished = false;
     function finishIntro(instant = false) {
@@ -128,12 +150,11 @@
           setTimeout(() => { el.introOverlay.hidden = true; }, 850);
         }, 1250);
       }
-      // Summon Santa's sleigh shortly after curtains part!
-      setTimeout(() => atmosphere.summonSleigh(false), 3200);
+      // Fly our exquisite Nano Banana Santa Sleigh smoothly across the dome after curtains open!
+      setTimeout(() => atmosphere.summonSleigh(false), 2600);
     }
 
     function runOpeningIntro() {
-      // If entering directly via #sentinel secret route, skip curtain quickly
       if (isSentinelHash()) {
         finishIntro(true);
         return;
@@ -155,7 +176,7 @@
         item.style.opacity = '0';
         item.style.transition = 'opacity 0.25s';
         setTimeout(() => item.remove(), 260);
-      }, 2600);
+      }, 2800);
     }
 
     function escapeHtml(str) {
@@ -253,7 +274,7 @@
 
       el.loginCountdownLabel.textContent = label;
       el.loginCountdownTime.textContent = timeStr;
-      el.hallCountdownLine.textContent = `${label} ${timeStr} · 每位贵宾尊享唯一一次启封`;
+      el.hallCountdownLine.textContent = `${label} ${timeStr} · 同一 IP 与账号严格限抽 1 次`;
     }
 
     // -----------------------------------------------------------------------
@@ -300,43 +321,74 @@
     }
 
     function syncStageMode() {
+      const isWish = currentMode === 'wish';
       const isWheel = currentMode === 'wheel';
+      const isBox = currentMode === 'giftbox';
+
+      el.tabWish.classList.toggle('active', isWish);
+      el.tabWish.setAttribute('aria-selected', String(isWish));
       el.tabWheel.classList.toggle('active', isWheel);
       el.tabWheel.setAttribute('aria-selected', String(isWheel));
-      el.tabGiftbox.classList.toggle('active', !isWheel);
-      el.tabGiftbox.setAttribute('aria-selected', String(!isWheel));
+      el.tabGiftbox.classList.toggle('active', isBox);
+      el.tabGiftbox.setAttribute('aria-selected', String(isBox));
+
+      el.panelWish.classList.toggle('active', isWish);
       el.panelWheel.classList.toggle('active', isWheel);
-      el.panelGiftbox.classList.toggle('active', !isWheel);
+      el.panelGiftbox.classList.toggle('active', isBox);
     }
 
     function renderHallState(user) {
       const existingDraw = store.getUserDraw(user.account);
       const hasDrawn = !!user.hasDrawn;
+      const net = Noel.ipGuard.info;
+      const ipCollision = !hasDrawn ? store.checkIpCollisionForAccount(user.account, net) : null;
+      const isBlocked = hasDrawn || Boolean(ipCollision);
 
       el.ticketGuestName.textContent = user.displayName;
-      el.ticketDot.classList.toggle('used', hasDrawn);
-      el.ticketChanceStatus.textContent = hasDrawn ? '已启封 · 查看我的凭证' : '剩余 1 次启封机会';
+      el.ticketDot.classList.toggle('used', isBlocked);
+      el.ticketChanceStatus.textContent = hasDrawn
+        ? '已启封 · 查看我的凭证'
+        : ipCollision
+          ? '同 IP 已参与 · 资格受限'
+          : '剩余 1 次圣夜祈愿';
 
       const eligible = store.getEligiblePrizes();
       if (!isAnimating) {
         wheel.setPrizes(eligible.length > 0 ? eligible : store.db.prizes);
       }
 
-      el.wheelCenterBtn.disabled = isAnimating || hasDrawn;
-      el.wheelCenterLabel.textContent = hasDrawn ? '已启' : '启封';
-      el.btnDrawPrimary.disabled = isAnimating || hasDrawn;
+      el.wishCoreBtn.disabled = isAnimating || isBlocked;
+      el.wishCoreLabel.textContent = hasDrawn ? '已祈愿' : ipCollision ? 'IP已锁' : '点击祈愿';
+
+      el.wheelCenterBtn.disabled = isAnimating || isBlocked;
+      el.wheelCenterLabel.textContent = hasDrawn ? '已启' : ipCollision ? '锁定' : '启封';
+      el.btnDrawPrimary.disabled = isAnimating || isBlocked;
 
       if (!isAnimating) {
         giftWall.renderFreshBoxes();
-        giftWall.setLocked(hasDrawn, existingDraw);
+        giftWall.setLocked(isBlocked, existingDraw);
       }
 
       el.vaultGuideText.textContent = hasDrawn
         ? '您已完成本次圣夜专属礼匣启封，下方可随时重温及保存高清鎏金凭证。'
-        : '六尊圣夜丝绒秘匣悬浮待启：请轻触其一亲手解开丝带，或点击下方按钮由星芒为您择定。';
+        : ipCollision
+          ? '当前网络 IP 已完成过本次圣诞祈愿，同一 IP 无法重复启封。'
+          : '六尊圣夜丝绒秘匣悬浮待启：轻触其一即刻召唤圣夜流星并揭晓典藏礼遇。';
 
-      el.ctaReadyBox.hidden = hasDrawn;
+      // Show exact state footer: Ready vs IP Blocked vs Claimed Trophy
+      el.ctaReadyBox.hidden = isBlocked;
+      el.ctaIpBlockedBox.hidden = !ipCollision || hasDrawn;
       el.ctaClaimedBox.hidden = !hasDrawn;
+
+      if (net.ready) {
+        el.ctaIpStatusCaption.textContent = `当前核验 IP：${net.ipMasked}${net.location ? ' · ' + net.location : ''} · 同一 IP 严格限抽 1 次`;
+      }
+
+      if (ipCollision && !hasDrawn) {
+        const who = ipCollision.lock?.displayName || '其他贵宾';
+        const tag = ipCollision.type === 'IP' ? `网络 IP (${net.ipMasked})` : '本机设备指纹';
+        el.ipBlockedReasonText.textContent = `检测到当前${tag}已由账号「${who}」完成过本次圣诞祈愿，为防止一人多号刷奖，同一 IP 严格仅限抽取 1 次。`;
+      }
 
       if (hasDrawn && existingDraw) {
         const tier = Noel.TIERS[existingDraw.tier] || Noel.TIERS.N;
@@ -388,7 +440,6 @@
           </div>
         `;
 
-        // Silky 3D perspective hover tilt on each lookbook exhibition piece
         card.addEventListener('pointermove', (e) => {
           const rect = card.getBoundingClientRect();
           const x = (e.clientX - rect.left) / rect.width - 0.5;
@@ -402,35 +453,27 @@
     }
 
     // -----------------------------------------------------------------------
-    // Strict 1-Chance Draw Ceremony + Vortex Energy FX
+    // Genshin-Style Meteor Wish Draw Ceremony + Strict IP & Account Lock
     // -----------------------------------------------------------------------
-    function executeCeremonyDraw(options = {}) {
+    async function executeCeremonyDraw(options = {}) {
       if (isAnimating) return;
 
-      const result = store.executeDrawForCurrentUser(currentMode);
+      const result = await store.executeDrawForCurrentUser(currentMode);
       if (!result.ok) {
-        showToast(result.error || '无法执行抽奖');
+        showToast(result.error || '无法执行祈愿');
         if (result.existingDraw) openRevealModal(result.existingDraw, false);
         syncView();
         return;
       }
 
       isAnimating = true;
+      el.wishCoreBtn.disabled = true;
       el.wheelCenterBtn.disabled = true;
       el.btnDrawPrimary.disabled = true;
 
-      // Activate swirling golden ember vortex + accelerating astrolabe rings!
-      const stageRect = el.celestialWheelStage.getBoundingClientRect();
-      atmosphere.setVortex(
-        true,
-        stageRect.width > 0 ? stageRect.left + stageRect.width / 2 : window.innerWidth / 2,
-        stageRect.height > 0 ? stageRect.top + stageRect.height / 2 : window.innerHeight * 0.45
-      );
-      el.celestialWheelStage.classList.add('is-charging');
-
       const { chosen, record, wheelSnapshot } = result;
 
-      const onAnimationComplete = () => {
+      const finishToRevealModal = () => {
         isAnimating = false;
         atmosphere.setVortex(false);
         el.celestialWheelStage.classList.remove('is-charging');
@@ -438,14 +481,34 @@
         openRevealModal(record, true);
       };
 
-      if (currentMode === 'wheel') {
+      const launchWishCutscene = () => {
+        wishCinema.play(record, () => finishToRevealModal());
+      };
+
+      if (currentMode === 'wish') {
+        // Immediate Genshin Impact-style fullscreen meteor wish cutscene!
+        atmosphere.spawnShockwave(window.innerWidth / 2, window.innerHeight * 0.45, '#78c2ff', 480);
+        setTimeout(launchWishCutscene, 140);
+      } else if (currentMode === 'wheel') {
+        // Brief gilded wheel acceleration + golden vortex -> explodes into Genshin meteor cutscene!
+        const stageRect = el.celestialWheelStage.getBoundingClientRect();
+        atmosphere.setVortex(
+          true,
+          stageRect.width > 0 ? stageRect.left + stageRect.width / 2 : window.innerWidth / 2,
+          stageRect.height > 0 ? stageRect.top + stageRect.height / 2 : window.innerHeight * 0.45
+        );
+        el.celestialWheelStage.classList.add('is-charging');
         wheel.setPrizes(wheelSnapshot);
         const idx = Math.max(0, wheelSnapshot.findIndex((p) => p.id === chosen.id));
-        wheel.spinTo(idx, () => setTimeout(onAnimationComplete, 300));
+        wheel.spinTo(idx, () => {
+          atmosphere.setVortex(false);
+          el.celestialWheelStage.classList.remove('is-charging');
+          launchWishCutscene();
+        });
       } else if (typeof options.giftSlot === 'number') {
-        giftWall.openSlot(options.giftSlot, record, () => setTimeout(onAnimationComplete, 300));
+        giftWall.openSlot(options.giftSlot, record, () => launchWishCutscene());
       } else {
-        giftWall.runSpotlightDraw(record, () => setTimeout(onAnimationComplete, 300));
+        giftWall.runSpotlightDraw(record, () => launchWishCutscene());
       }
     }
 
@@ -475,7 +538,6 @@
 
       if (withFireworks) {
         atmosphere.burstCelebration(record.tier);
-        Noel.audio.playWinFanfare(record.tier);
         if (record.tier === 'SSR') atmosphere.summonSleigh(false);
       }
     }
@@ -493,9 +555,9 @@
     // -----------------------------------------------------------------------
     // Event Listeners
     // -----------------------------------------------------------------------
-    el.guestLoginForm.addEventListener('submit', (e) => {
+    el.guestLoginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const res = store.loginGuest(el.inputGuestName.value, el.inputGuestAccount.value);
+      const res = await store.loginGuest(el.inputGuestName.value, el.inputGuestAccount.value);
       if (!res.ok) {
         el.guestLoginError.textContent = res.error;
         el.guestLoginError.hidden = false;
@@ -504,15 +566,18 @@
       el.guestLoginError.hidden = true;
       Noel.audio.playSleighBells(0.65);
       atmosphere.spawnShockwave(window.innerWidth / 2, window.innerHeight / 2, '#f7d179', 420);
+
       if (res.user.hasDrawn) {
-        showToast(`欢迎归来，${res.user.displayName}！您的 1 次抽奖机会已使用，可随时查阅凭证`);
+        showToast(`欢迎归来，${res.user.displayName}！您已完成祈愿，可随时查阅凭证`);
+      } else if (res.ipCollision) {
+        showToast(`同 IP 防刷提示：当前 IP (${res.net.ipMasked}) 已完成过本次抽奖`);
       } else {
-        showToast(`欢迎莅临圣夜殿堂，${res.user.displayName}！已为您签发 1 次专属启封机会`);
+        showToast(`欢迎莅临圣夜殿堂，${res.user.displayName}！已签发 1 次星穹祈愿资格`);
       }
       syncView();
     });
 
-    // North Star: Single click summons Santa Sleigh; 5 rapid clicks opens Owner Sentinel Gate!
+    // North Star: Single click summons Nano Banana Santa Sleigh; 5 rapid clicks opens Owner Sentinel Gate!
     el.northStarTrigger.addEventListener('click', () => {
       const now = Date.now();
       starClickTimes = starClickTimes.filter((t) => now - t < 2400);
@@ -526,11 +591,10 @@
 
       if (starClickTimes.length === 1) {
         atmosphere.summonSleigh(true);
-        showToast('圣夜驯鹿雪橇正携星尘飞越极光穹顶');
+        showToast('圣夜白金驯鹿雪橇正携星尘飞越穹顶');
       }
     });
 
-    // Stealth Owner Gate Form
     el.btnCloseSentinelGate.addEventListener('click', closeSentinelGate);
     el.sentinelGateModal.addEventListener('click', (e) => {
       if (e.target === el.sentinelGateModal) closeSentinelGate();
@@ -550,11 +614,10 @@
       el.sentinelGateError.hidden = true;
       el.sentinelMasterKeyInput.value = '';
       el.sentinelGateModal.hidden = true;
-      showToast('主理人鉴权通过 · NOËL SENTINEL 实时监控台已上线');
+      showToast('主理人鉴权通过 · NOËL SENTINEL 监控台已上线');
       syncView();
     });
 
-    // Hall Controls
     el.btnMusic.addEventListener('click', () => {
       const playing = Noel.audio.toggleMusic();
       syncAudioUI();
@@ -569,18 +632,11 @@
       showToast(store.db.sfxEnabled ? '交互音效已开启' : '交互音效已静音');
     });
 
-    el.tabWheel.addEventListener('click', () => {
-      if (isAnimating) return;
-      currentMode = 'wheel';
-      syncStageMode();
-    });
+    el.tabWish.addEventListener('click', () => { if (!isAnimating) { currentMode = 'wish'; syncStageMode(); } });
+    el.tabWheel.addEventListener('click', () => { if (!isAnimating) { currentMode = 'wheel'; syncStageMode(); } });
+    el.tabGiftbox.addEventListener('click', () => { if (!isAnimating) { currentMode = 'giftbox'; syncStageMode(); } });
 
-    el.tabGiftbox.addEventListener('click', () => {
-      if (isAnimating) return;
-      currentMode = 'giftbox';
-      syncStageMode();
-    });
-
+    el.wishCoreBtn.addEventListener('click', () => executeCeremonyDraw());
     el.wheelCenterBtn.addEventListener('click', () => executeCeremonyDraw());
     el.btnDrawPrimary.addEventListener('click', () => executeCeremonyDraw());
 
@@ -589,7 +645,7 @@
       if (!u) return;
       const draw = store.getUserDraw(u.account);
       if (draw) openRevealModal(draw, false);
-      else showToast(`${u.displayName} 尚余 1 次圣夜启封机会`);
+      else showToast(`${u.displayName} · 当前 IP ${Noel.ipGuard.info.ipMasked}`);
     });
 
     el.btnViewMyCert.addEventListener('click', () => {
@@ -616,7 +672,6 @@
       showToast('已退出当前贵宾请柬会话');
     });
 
-    // Owner Console Return / Logout
     el.btnBackToHall.addEventListener('click', () => {
       if (isSentinelHash()) history.replaceState(null, '', window.location.pathname);
       if (lastGuestSessionBackup && lastGuestSessionBackup.role === 'guest' && store.db.users[lastGuestSessionBackup.account]) {
@@ -633,7 +688,6 @@
       showToast('已安全锁定并退出监控台');
     });
 
-    // Reveal Modal Actions
     el.btnCloseReveal.addEventListener('click', closeRevealModal);
     el.btnDoneReveal.addEventListener('click', closeRevealModal);
     el.revealModal.addEventListener('click', (e) => {
@@ -650,11 +704,10 @@
     el.btnCopyResult.addEventListener('click', () => {
       if (!activeRevealRecord) return;
       const r = activeRevealRecord;
-      const text = `✦ MAISON NOËL 圣夜鎏金奇迹殿堂 ✦\n贵宾【${r.displayName}】启封了 [${r.tier}] ${r.prizeName}！\n平安夜好运签：「${r.fortune}」\n典藏编号 ${r.serial} · ${r.timeStr}`;
+      const text = `✦ MAISON NOËL 圣夜鎏金奇迹殿堂 ✦\n贵宾【${r.displayName}】通过圣夜流星祈愿获得了 [${r.tier}] ${r.prizeName}！\n平安夜好运签：「${r.fortune}」\n典藏编号 ${r.serial} · ${r.timeStr}`;
       copyText(text, '中奖喜报已复制到剪贴板');
     });
 
-    // Global Hotkeys (Esc, M for Music, Ctrl+Shift+M for Stealth Owner Sentinel)
     window.addEventListener('keydown', (e) => {
       if (e.ctrlKey && e.shiftKey && (e.key === 'M' || e.key === 'm')) {
         e.preventDefault();

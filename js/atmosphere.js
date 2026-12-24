@@ -32,11 +32,14 @@
       this.fireworks = [];
       this.shockwaves = [];
 
+      this.sleighImg = new Image();
+      this.sleighImg.src = './assets/santa-sleigh.jpg';
+
       this.sleigh = {
         active: false,
-        x: -280,
+        x: -360,
         y: 120,
-        speed: 3.3,
+        speed: 2.8,
         waveOffset: 0
       };
 
@@ -147,9 +150,9 @@
     summonSleigh(withSound = true) {
       if (this.sleigh.active) return;
       this.sleigh.active = true;
-      this.sleigh.x = -260;
-      this.sleigh.y = Math.max(76, Math.min(this.height * 0.2, 175));
-      this.sleigh.speed = Math.max(2.9, this.width / 390);
+      this.sleigh.x = -380;
+      this.sleigh.y = Math.max(92, Math.min(this.height * 0.2, 180));
+      this.sleigh.speed = Math.max(2.6, this.width / 460);
       this.sleigh.waveOffset = Math.random() * Math.PI * 2;
       if (withSound && Noel.audio) Noel.audio.playSleighBells(0.95);
     }
@@ -300,95 +303,42 @@
     drawSantaSleigh(ctx) {
       if (!this.sleigh.active) return;
       const s = this.sleigh;
+      const prevY = s.y + Math.sin(this.time * 1.85 + s.waveOffset) * 18;
       s.x += s.speed;
-      const y = s.y + Math.sin(this.time * 2.4 + s.waveOffset) * 16;
+      const y = s.y + Math.sin((this.time + 0.016) * 1.85 + s.waveOffset) * 18;
+      const pitch = Math.atan2(y - prevY, s.speed) * 0.55;
 
-      if (Math.random() > 0.2) {
-        this.sparks.push({
-          x: s.x - 18,
-          y: y + 12 + (Math.random() - 0.5) * 12,
-          vx: -0.9 - Math.random() * 1.1,
-          vy: 0.2 + Math.random() * 0.6,
-          life: 1,
-          decay: 0.013,
-          size: 1.5 + Math.random() * 2.6,
-          color: Math.random() > 0.35 ? '#ffe79e' : '#ffffff'
-        });
+      const drawW = Math.min(360, Math.max(240, this.width * 0.26));
+      const drawH = drawW * (9 / 16);
+
+      // Rich cascading golden stardust wake trailing behind the gilded sleigh runners!
+      if (Math.random() > 0.14) {
+        for (let k = 0; k < 2; k++) {
+          this.sparks.push({
+            x: s.x - drawW * 0.28 + (Math.random() - 0.5) * 24,
+            y: y + drawH * 0.16 + (Math.random() - 0.5) * 18,
+            vx: -0.9 - Math.random() * 1.4,
+            vy: 0.15 + Math.random() * 0.55,
+            life: 1,
+            decay: 0.012 + Math.random() * 0.01,
+            size: 1.5 + Math.random() * 2.8,
+            color: Math.random() > 0.3 ? '#ffe79e' : '#ffffff'
+          });
+        }
       }
 
-      ctx.save();
-      ctx.translate(s.x, y);
-      ctx.shadowColor = 'rgba(255, 224, 134, 0.85)';
-      ctx.shadowBlur = 16;
-      ctx.fillStyle = '#ffecb4';
-      ctx.strokeStyle = '#ffd573';
-      ctx.lineWidth = 1.6;
-
-      ctx.beginPath();
-      ctx.moveTo(-42, 18);
-      ctx.quadraticCurveTo(-8, 22, 22, 16);
-      ctx.quadraticCurveTo(32, 14, 34, 6);
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(-36, 15);
-      ctx.lineTo(-30, 0);
-      ctx.quadraticCurveTo(-18, 4, -8, 6);
-      ctx.lineTo(14, 6);
-      ctx.quadraticCurveTo(22, 2, 25, -4);
-      ctx.lineTo(18, 15);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.arc(-18, -2, 8, 0, Math.PI * 2);
-      ctx.arc(-3, -6, 6, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.moveTo(22, 2);
-      ctx.quadraticCurveTo(56, 8, 92, 0);
-      ctx.stroke();
-
-      [62, 102].forEach((rx, idx) => {
-        const bob = Math.sin(this.time * 7 + idx * 1.4) * 3;
+      // Render our bespoke Nano Banana sleigh artwork with seamless screen-blend (pure black becomes 100% invisible!)
+      if (this.sleighImg && this.sleighImg.complete && this.sleighImg.naturalWidth > 0) {
         ctx.save();
-        ctx.translate(rx, bob);
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 11, 5, -0.15, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(7, -2);
-        ctx.lineTo(14, -10);
-        ctx.lineTo(20, -9);
-        ctx.lineTo(14, -3);
-        ctx.closePath();
-        ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(13, -10);
-        ctx.lineTo(11, -17);
-        ctx.moveTo(12, -14);
-        ctx.lineTo(16, -16);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(-6, 3);
-        ctx.lineTo(-12, 12);
-        ctx.moveTo(6, 3);
-        ctx.lineTo(14, 10);
-        ctx.stroke();
-        if (idx === 1) {
-          ctx.fillStyle = '#ff4b62';
-          ctx.shadowColor = '#ff4b62';
-          ctx.shadowBlur = 14;
-          ctx.beginPath();
-          ctx.arc(21, -9, 2.7, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        ctx.translate(s.x, y);
+        ctx.rotate(pitch);
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = 0.96;
+        ctx.drawImage(this.sleighImg, -drawW / 2, -drawH / 2, drawW, drawH);
         ctx.restore();
-      });
+      }
 
-      ctx.restore();
-      if (s.x > this.width + 240) s.active = false;
+      if (s.x > this.width + drawW * 0.75) s.active = false;
     }
 
     drawBackground() {
